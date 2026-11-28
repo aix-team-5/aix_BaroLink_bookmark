@@ -106,7 +106,7 @@ aix_BaroLink_bookmark/
 | `js/render.js` | 화면의 시작점. 북마크·저장소 알림을 받아 전체를 다시 그리고, 각 화면 파일의 그리기 함수를 부름. 헤더(오른쪽 끝 계정 동그라미 포함)·날짜·화면 아래의 고정됨(독)·모든 북마크는 직접 그림. 시작할 때 꾸미기를 먼저 적용, 끄는 동안에는 다시 그리기를 미룸 | renderAll (N30) | bookmarks 알림, storage.onChanged (C09–C12, C16) | D |
 | `js/ui.js` | 모든 화면 파일이 함께 쓰는 공통 화면 조각. 앱 아이콘(색 타일 위의 파비콘, 없으면 첫 글자), 짧은 안내 문구, 선 아이콘 14종(v22: user 추가, pencil 추가), 꾸미기 적용(`<html>`의 data-accent·data-font, 배경) | appIcon, showToast, icon, applyAppearance (N44–N46, N54) | bookmarks.js 경유 (파비콘) | D |
 | `js/view/cards.js` | 첫 정리 카드, 고정 제안 카드, 자세히 보기와 [정리하기] 창, 고정할 북마크 고르기 창. 고정 제안의 권한 요청과 자주 방문한 사이트 읽기 | showFirstCard, showOrganizeDialog, showPinPicker (N31) | permissions, topSites (C19–C21) | D (고정 제안은 C와 협업) |
-| `js/view/folders.js` | 내 폴더 줄, 폴더 팝업(폴더 안의 폴더 포함), 폴더 만들기·이름 바꾸기·삭제, 우클릭 메뉴(폴더로 이동·북마크 삭제), 폴더 우클릭 메뉴(열기·이름 바꾸기·폴더로 이동·삭제), 제목 옆 연필로 이름 바꾸기, 팝업에서 하위 폴더 만들기 | showFolders, openFolderPopup, showContextMenu (N41) | bookmarks.js 경유 | C |
+| `js/view/folders.js` | 내 폴더 줄, 폴더 팝업(폴더 안의 폴더 포함), 폴더 만들기·이름 바꾸기·삭제, 우클릭 메뉴(폴더로 이동·북마크 삭제), 폴더 우클릭 메뉴(열기·이름 바꾸기·폴더로 이동·삭제), 제목 옆 연필로 이름 바꾸기, 팝업에서 하위 폴더 만들기, 하위 폴더 표시(미리보기 폴더 모양·폴더 N개) | showFolders, openFolderPopup, showContextMenu (N41) | bookmarks.js 경유 | C |
 | `js/view/forgottenFolder.js` | 잊고 있던 북마크 폴더(개수 배지)와 팝업. 8개까지 표시, 열기·고정하기·이제 안 봐도 됨·어디 있는지 보기 | showForgotten (N42) | bookmarks.js · store.js 경유 | B |
 | `js/view/history.js` | 정리 결과 안내([되돌리기], 12초)와 정리 기록 화면 | showResultNotice, showHistory (N43) | organize.js · store.js 경유 | A |
 | `js/view/profile.js` | 내 정보 창(P3). 동기화 상태, 북마크 수·폴더 수, 마지막 정리 날짜, 프로필 사진·대체 이미지, 색상·배경·글꼴 고르기. 사진을 줄여 저장 | showProfile (N55) | store.js 경유 | B |
