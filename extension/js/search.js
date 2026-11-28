@@ -1,5 +1,7 @@
 // 담당: 팀원 D · 이슈 #18 · 명세: N27, N28, N29 (F11, F14) · 크롬 API: C17, C18
-// 웹 검색창과 북마크 검색. 두 검색창은 연동하지 않는다.
+// 웹 검색창과 북마크 검색. 위쪽 검색창 하나에서 웹 검색과 북마크 찾기를 함께 한다 (11/28 변경).
+// 글자를 치면 render.js가 rankBookmarkHits로 찾은 북마크를 검색창 아래 패널에 먼저 보여 주고, Enter는 runWebSearch로 웹 검색한다.
+// 패널은 북마크 안에서만 찾으며, 입력한 글자는 Enter 전에는 어디로도 보내지 않는다 (F11-04).
 
 // N27: 제목 · 주소 부분 일치(대소문자 무시). 빈 입력이면 빈 배열
 // 앞뒤 공백은 뺀다(공백만 있으면 빈 입력). 결과는 입력 북마크의 순서를 그대로 지킨다
@@ -11,6 +13,20 @@ export function searchBookmarks(query, bookmarks) {
     const url = String(bookmark?.url ?? "").toLowerCase();
     return title.includes(keyword) || url.includes(keyword);
   });
+}
+
+// 패널에 보여 줄 순서: 제목에서 찾은 북마크 먼저, 주소에서만 찾은 북마크 뒤 (F14-01)
+// 같은 묶음 안에서는 입력 북마크의 순서(render.js가 넘기는 최신순)를 그대로 지킨다. 찾는 규칙은 searchBookmarks(N27)와 같다
+export function rankBookmarkHits(query, bookmarks) {
+  const matches = searchBookmarks(query, bookmarks);
+  const keyword = String(query ?? "").trim().toLowerCase();
+  const inTitle = [];
+  const urlOnly = [];
+  for (const bookmark of matches) {
+    const title = String(bookmark?.title ?? "").toLowerCase();
+    (title.includes(keyword) ? inTitle : urlOnly).push(bookmark);
+  }
+  return [...inTitle, ...urlOnly];
 }
 
 // N28: http(s)://로 시작하거나 띄어쓰기 없이 점이 있으면 true

@@ -830,11 +830,18 @@ a {
   color: var(--color-text-soft);
 }
 
+/* 검색창과 "북마크에 있어요" 패널의 묶음. 패널은 이 묶음을 기준으로 겹쳐 뜬다 (F14) */
+#web-search .search-wrap {
+  position: relative;
+  z-index: 5;
+  margin-top: var(--space-5);
+  text-align: left;
+}
+
 #web-search .search-box {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-5);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.85);
@@ -852,6 +859,154 @@ a {
   font-size: var(--font-base);
   color: var(--color-text);
   outline: none;
+}
+
+/* 웹 검색창 아래 "북마크에 있어요" 패널 (F14, render.js). 검색창 바로 아래에 겹쳐 떠서 아래 칸을 밀어내지 않는다
+   폭은 검색창과 같고, 높이는 화면의 절반까지. 넘치면 북마크 목록만 스크롤된다 */
+.search-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-divider);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* 패널이 열려 있는 동안만 화면 묶음(.app, 평소 z-index 1)을 body 바로 아래의 독(z-index 20) 위로 올린다
+   펼친 패널의 아래쪽이 독에 가리지 않게 한다. 팝업(<dialog>)은 맨 위 층이라 영향이 없다 */
+.app:has(.search-panel:not(.hidden)) {
+  z-index: 21;
+}
+
+/* 맨 위 개수 줄. 강조색을 따른다 (F18) */
+.search-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary-text);
+}
+
+.search-panel__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-panel__row {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border-color: transparent;
+  border-radius: var(--radius-md);
+}
+
+.search-panel__row:hover,
+.search-panel__row.is-active {
+  background: var(--color-primary-soft);
+}
+
+.search-panel__row .list__text .meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 제목에서 찾은 글자 */
+.search-panel__row mark {
+  background: none;
+  color: var(--color-primary-text);
+  font-weight: var(--weight-black);
+}
+
+.search-panel__row--enter {
+  animation: search-row-enter 0.18s ease-out;
+}
+
+@keyframes search-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-panel__row--enter {
+    animation: none;
+  }
+}
+
+.search-panel__more,
+.search-panel__web {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-panel__more {
+  justify-content: center;
+  color: var(--color-primary-text);
+  font-weight: var(--weight-bold);
+}
+
+.search-panel__more:hover {
+  background: var(--color-surface-muted);
+}
+
+.search-panel__web {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--color-border-soft);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  color: var(--color-text);
+}
+
+.search-panel__web:hover,
+.search-panel__web.is-active {
+  background: var(--color-surface-muted);
+}
+
+.search-panel__web-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-panel__key {
+  flex: 0 0 auto;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--font-xs);
+  color: var(--color-text-faint);
 }
 
 /* #organize-suggestion — 정리 추천 띠 (cards.js가 채운다) */
@@ -1173,7 +1328,7 @@ a {
   gap: var(--space-1);
 }
 
-/* #all-bookmarks — 모든 북마크 (render.js + search.js가 채운다) */
+/* #all-bookmarks — 모든 북마크 (render.js가 채운다. 북마크 검색은 위쪽 웹 검색창 패널로 옮김, 11/28) */
 #all-bookmarks {
   margin-top: var(--space-10);
   background: none;
@@ -1188,6 +1343,7 @@ a {
   color: var(--color-text-soft);
 }
 
+/* 검색칸 모양. 고정할 북마크 고르기 창의 검색칸(view/cards.js, F09-10)이 쓴다 */
 .bookmark-search {
   display: flex;
   align-items: center;
@@ -1208,26 +1364,6 @@ a {
   font: inherit;
   font-size: var(--font-sm);
   outline: none;
-}
-
-/* 북마크 검색 결과 리스트 (F14-03). 검색창 바로 아래에 한 줄씩 보인다. render.js가 채운다 */
-.search-results {
-  margin-bottom: var(--space-4);
-}
-
-.search-results .list__row {
-  background: var(--color-surface);
-  font: inherit;
-}
-
-.search-results .list__row:hover {
-  background: var(--color-surface-strong);
-}
-
-.search-results .list__text .meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .search-result__folder,
@@ -1259,7 +1395,6 @@ a {
   margin-top: var(--space-4);
 }
 
-#all-bookmarks .bookmark-grid.hidden + .all-more,
 #all-bookmarks .bookmark-grid:empty + .all-more {
   display: none;
 }
