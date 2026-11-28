@@ -110,7 +110,7 @@ aix_BaroLink_bookmark/
 | `js/view/forgottenFolder.js` | 잊고 있던 북마크 폴더(개수 배지)와 팝업. 8개까지 표시, 열기·고정하기·이제 안 봐도 됨·어디 있는지 보기 | showForgotten (N42) | bookmarks.js · store.js 경유 | B |
 | `js/view/history.js` | 정리 결과 안내([되돌리기], 12초)와 정리 기록 화면 | showResultNotice, showHistory (N43) | organize.js · store.js 경유 | A |
 | `js/view/profile.js` | 내 정보 창(P3). 동기화 상태, 북마크 수·폴더 수, 마지막 정리 날짜, 프로필 사진·대체 이미지, 색상·배경·글꼴 고르기. 사진을 줄여 저장 | showProfile (N55) | store.js 경유 | B |
-| `js/search.js` | 웹 검색(위쪽 검색창. 주소면 이동, 아니면 기본 검색엔진)과 북마크 검색(모든 북마크 영역의 검색창. 제목·주소 부분 일치). 두 검색창은 연동하지 않음 | searchBookmarks, isUrlLike, runWebSearch (N27–N29) | search, tabs (C17, C18) | D |
+| `js/search.js` | 웹 검색(위쪽 검색창. 주소면 이동, 아니면 기본 검색엔진)과 북마크 검색(모든 북마크 영역의 검색창. 제목·주소 부분 일치). 두 검색창은 연동하지 않음. **11/28 변경: 위쪽 검색창 하나에서 북마크를 먼저 보여 주고(검색창 아래 패널, 제목 일치 먼저), 모든 북마크의 검색창은 없앰** | searchBookmarks, isUrlLike, runWebSearch (N27–N29), rankBookmarkHits(명세 추가 제안) | search, tabs (C17, C18) | D |
 | `js/dnd.js` | 앱만 끈다. 모든 북마크 → 앱 폴더에 넣기, 폴더 팝업 안 순서 바꾸기·하위 폴더에 넣기. 크롬 기본 끌어 놓기로 만들고 놓을 곳을 표시 | makeDraggable, makeDropTarget, makeSortable (N36) | bookmarks.js 경유 | D (놓는 쪽 부르기는 C) |
 | `data/categories.json` | 카테고리 9개의 사이트 분류표, 주소 끝 규칙, 제목 키워드, 분류하지 않는 사이트. 내용의 기준은 `docs/category-definitions.md` 10번 | — | — | B |
 | `newtab.html` / `newtab.css` | 화면 뼈대와 모양. 스크립트는 모두 `.js` 파일에 두고 `addEventListener`로 연결 (MV3 제한). `newtab.css` 맨 위에 공통 값(색, 간격, 글자 크기, 둥글기)과 공통 모양(팝업 틀, 버튼, 목록 줄)을 둔다. 창 열기·닫기 효과(변수 `--motion-dialog`)도 공통 팝업 틀에 둔다 | — | — | D |
@@ -363,12 +363,12 @@ sequenceDiagram
 | 칸 | 그리는 파일 | 내용 |
 |---|---|---|
 | `#header` | `render.js` | 이동 버튼, [정리하기], 정리 기록 버튼, 오른쪽 끝 계정 동그라미(누르면 `showProfile`, v22) |
-| `#web-search` | `render.js` (`search.js` 사용) | 날짜, 웹 검색창 |
+| `#web-search` | `render.js` (`search.js` 사용) | 날짜, 웹 검색창 (11/28: 검색창 아래 "북마크에 있어요" 패널 포함) |
 | `#organize-suggestion` | `view/cards.js` | 첫 정리 카드, 고정 제안 카드 |
 | `#my-folders` | — | 내 폴더 구역. 아래 두 칸을 담는다 |
 | `#forgotten-slot` | `view/forgottenFolder.js` | 잊고 있던 북마크 카드 (폴더 줄 맨 앞) |
 | `#folder-list` | `view/folders.js` | 내 폴더 줄 |
-| `#all-bookmarks` | `render.js` (`search.js` 사용) | 북마크 검색창, 모든 북마크 |
+| `#all-bookmarks` | `render.js` | 모든 북마크 (11/28 변경: 북마크 검색창은 없애고 `#web-search` 아래 패널로 옮김) |
 | `#dock` | `render.js` | 고정됨 |
 | `#notice` | `view/history.js` | 정리 결과 안내 |
 | `#toast` | `ui.js` | 짧은 안내 문구 |
