@@ -153,16 +153,28 @@ function canDropInto(folder) {
   return folder.rootChosen !== false && folder.rootType !== "managed";
 }
 
-// 폴더 하나: 미리보기 앱 아이콘(최대 4개) + 이름 + 개수. 누르면 폴더 팝업을 연다
-function folderTile(folder, items) {
+// 폴더 하나: 미리보기(최대 4칸) + 이름 + 개수. 누르면 폴더 팝업을 연다
+// items: 바로 아래 북마크 · subfolders: 바로 아래 하위 폴더 (index 순, foldersIn)
+// 미리보기는 하위 폴더를 앞칸에 먼저(팝업 안 순서와 같게) 폴더 모양으로, 남은 칸을 앱 아이콘으로 채운다
+// 개수는 하위 폴더가 있으면 "폴더 2 · 4개", 없으면 "4개". 북마크 수는 바로 아래만 센다 (하위 폴더 안은 세지 않음)
+function folderTile(folder, items, subfolders = []) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "folder";
   button.dataset.folderId = folder.id;
+  const title = folder.title || "이름 없는 폴더";
 
   const thumb = document.createElement("span");
   thumb.className = "folder__thumb";
-  for (const bookmark of items.slice(0, PREVIEW_COUNT)) {
+  for (const sub of subfolders.slice(0, PREVIEW_COUNT)) {
+    // 하위 폴더 칸: 글자 없이 폴더 아이콘만 (이름은 팝업에서 본다). icon()은 aria-hidden이다. 모양은 newtab.css .folder__sub
+    const cell = document.createElement("span");
+    cell.className = "folder__sub";
+    cell.dataset.subfolderId = sub.id;
+    cell.appendChild(icon("folder", 22));
+    thumb.appendChild(cell);
+  }
+  for (const bookmark of items.slice(0, Math.max(0, PREVIEW_COUNT - subfolders.length))) {
     const tile = appIcon(bookmark, PREVIEW_ICON_SIZE);
     // 미리보기 칸 크기에 맞춘다
     tile.style.width = "100%";
@@ -173,11 +185,17 @@ function folderTile(folder, items) {
   // 폴더 이름은 textContent로만 넣는다 (innerHTML 금지)
   const name = document.createElement("span");
   name.className = "folder__name";
-  name.textContent = folder.title || "이름 없는 폴더";
+  name.textContent = title;
 
   const count = document.createElement("span");
   count.className = "folder__count";
-  count.textContent = `${items.length}개`;
+  count.textContent = subfolders.length > 0 ? `폴더 ${subfolders.length} · ${items.length}개` : `${items.length}개`;
+
+  // 스크린리더 이름: 보이는 이름이 먼저 오게 "졸업프로젝트, 하위 폴더 2개, 북마크 4개" (하위 폴더가 없으면 "알바·취준, 북마크 3개")
+  const parts = [title];
+  if (subfolders.length > 0) parts.push(`하위 폴더 ${subfolders.length}개`);
+  parts.push(`북마크 ${items.length}개`);
+  button.setAttribute("aria-label", parts.join(", "));
 
   button.append(thumb, name, count);
   button.addEventListener("click", () => openFolderPopup(folder.id));
@@ -229,7 +247,7 @@ export function showFolders(tree) {
 
     slot.replaceChildren();
     for (const folder of topFolders(tree)) {
-      const tile = folderTile(folder, bookmarksIn(tree, folder.id));
+      const tile = folderTile(folder, bookmarksIn(tree, folder.id), foldersIn(tree, folder.id));
       // 앱을 끌어 이 폴더 위에 놓으면 맨 뒤로 옮긴다 (F17-01). 지금 들어 있는 폴더인지는 dnd.js가 본다 (F17-05)
       // folderTile은 팝업 하위 폴더에도 쓰므로 놓는 쪽은 부르는 곳에서 붙인다. [새 폴더] 칸에는 붙이지 않는다
       if (canDropInto(folder)) makeDropTarget(tile, folder.id, { name: folder.title || "이름 없는 폴더" });
@@ -1050,7 +1068,8 @@ function popupBody(dialog, info) {
   // 하위 폴더 타일은 내 폴더 줄과 같은 .folder 모양이다 (.bookmark를 쓰지 않는다). 누르면 같은 팝업에서 그 폴더로 들어간다
   if (info.subfolders.length > 0) {
     const folderTiles = info.subfolders.map((sub) => {
-      const tile = folderTile(sub, info.subfolderItems.get(sub.id) ?? []);
+      // 이 하위 폴더 안에 또 하위 폴더가 있으면 같은 표시(앞칸 폴더 모양, "폴더 N · M개")가 나온다
+      const tile = folderTile(sub, info.subfolderItems.get(sub.id) ?? [], foldersIn(latestTree, sub.id));
       tile.dataset.focusKey = `folder:${sub.id}`;
       // 바꾸는 중에는 다른 폴더로 가지 않는다
       tile.disabled = popup.busy;
