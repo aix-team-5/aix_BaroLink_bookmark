@@ -420,6 +420,16 @@ function renderWebSearch() {
     updateSearchPanel();
   });
   input.addEventListener("keydown", onSearchKeydown);
+  // 글자가 남은 검색창으로 포커스가 돌아오면 같은 검색어로 패널을 다시 연다
+  // (검색창을 다시 누름, Tab으로 돌아옴, 패널 줄의 우클릭 메뉴가 닫히며 포커스를 돌려줌). 새 탭을 열 때 자동 포커스는 주지 않는다 (F11-03)
+  input.addEventListener("focus", () => {
+    if (searchPanel.open) return; // 열려 있으면 다시 그리지 않는다 (drawSearchPanel이 포커스를 돌려놓을 때의 되부름 막기)
+    searchPanel.query = input.value;
+    if (searchPanel.query.trim().length < SEARCH_MIN_CHARS) return;
+    searchPanel.expanded = false;
+    searchPanel.active = -1;
+    updateSearchPanel();
+  });
   // 검색창 밖을 누르면 닫는다. Tab으로 패널의 버튼에 가는 것은 닫지 않는다
   input.addEventListener("blur", (event) => {
     if (panel.contains(event.relatedTarget)) return;
@@ -432,12 +442,18 @@ function renderWebSearch() {
   panel.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
-    closeSearchPanel();
+    // 패널이 열려 있는 동안 검색창으로 먼저 돌려놓고 닫는다. 닫은 뒤에 돌려놓으면 focus 처리가 패널을 다시 연다
     input.focus();
+    closeSearchPanel();
   });
 
   wrap.append(form, panel);
   section.appendChild(wrap);
+
+  // 창 크기가 바뀌면 열린 패널의 최대 높이를 다시 정한다 (독 위까지)
+  window.addEventListener("resize", () => {
+    if (searchPanel.open) fitSearchPanelHeight(panel);
+  });
 }
 
 // ----- 웹 검색창 아래 "북마크에 있어요" 패널 (F14) -----
@@ -554,11 +570,34 @@ function drawSearchPanel(enteringFrom = -1) {
   web.addEventListener("click", () => submitWebSearch(input.value));
   parts.push(web);
 
+  // 포커스가 패널 안([더 보기], "웹에서 검색" 줄)에 있으면 다시 그릴 때 그 버튼이 사라져 포커스를 잃는다
+  // 먼저 검색창으로 돌려놓아 다시 그린 뒤에도 ↓·↑·Esc가 동작하게 한다. 패널이 열려 있는 동안이라 focus 처리는 다시 그리지 않는다
+  if (panel.contains(document.activeElement)) {
+    searchPanel.open = true;
+    input.focus({ preventScroll: true });
+  }
   panel.replaceChildren(...parts);
   panel.classList.remove("hidden");
   searchPanel.open = true;
   input.setAttribute("aria-expanded", "true");
+  fitSearchPanelHeight(panel);
   applySearchActive();
+}
+
+// 독 위로 남길 틈과, 독이 없을 때 화면 맨 아래에서 띄울 거리(독과 같은 80px, 크롬 띠 56px를 피한다. newtab.css #dock의 bottom)
+const SEARCH_PANEL_DOCK_GAP = 12;
+const SEARCH_PANEL_BOTTOM_SPACE = 80;
+// 이보다 낮게 줄이지 않는다. 창이 아주 낮을 때만 독과 겹칠 수 있고, 겹치는 곳은 독이 위에서 클릭을 받는다
+const SEARCH_PANEL_MIN_HEIGHT = 160;
+
+// 패널의 최대 높이 = min(화면 높이의 절반, 아래 경계 - 패널 위 끝). 독은 늘 위에 떠 있으므로 패널이 독에 닿지 않게 줄인다
+// 북마크 목록만 줄어들고 머리줄·[더 보기]·"웹에서 검색" 줄은 그대로 보인다
+function fitSearchPanelHeight(panel) {
+  const dockRect = document.getElementById("dock")?.getBoundingClientRect();
+  const dockVisible = dockRect && dockRect.height > 0 && dockRect.top < window.innerHeight;
+  const bottom = dockVisible ? dockRect.top - SEARCH_PANEL_DOCK_GAP : window.innerHeight - SEARCH_PANEL_BOTTOM_SPACE;
+  const room = Math.min(window.innerHeight * 0.5, bottom - panel.getBoundingClientRect().top);
+  panel.style.maxHeight = `${Math.floor(Math.max(SEARCH_PANEL_MIN_HEIGHT, room))}px`;
 }
 
 // 고른 줄 표시(aria-selected, 강조)와 aria-activedescendant를 searchPanel.active대로 맞춘다
