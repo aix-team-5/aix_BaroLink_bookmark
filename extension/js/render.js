@@ -12,7 +12,7 @@ import { getTargets, makePlan, suggestNewFolders } from "./plan.js";
 import { suggestForNew } from "./classify.js";
 import { pickForgotten } from "./forgotten.js";
 import { appIcon, applyAppearance, icon, showToast } from "./ui.js";
-import { runWebSearch, searchBookmarks } from "./search.js";
+import { runWebSearch, rankBookmarkHits } from "./search.js";
 import { makeDraggable } from "./dnd.js";
 import { showFolders, openFolderPopup, showContextMenu } from "./view/folders.js";
 import { showForgotten } from "./view/forgottenFolder.js";
@@ -112,6 +112,8 @@ export function renderAll(tree, stored) {
   renderHeader(stored);
   renderWebSearch();
   renderAllBookmarks(bookmarks, stored);
+  // 웹 검색창 아래 패널이 열려 있으면 새 북마크 목록(searchPool)으로 다시 찾는다. 검색창은 다시 만들지 않는다
+  refreshSearchPanel();
   renderDock(bookmarks, stored);
 
   // 화면 파일에 맡기는 칸
@@ -379,6 +381,10 @@ function renderWebSearch() {
 
   if (section.querySelector(".search-box")) return; // 검색창이 이미 있으면 다시 만들지 않는다
 
+  // 검색창과 그 아래 "북마크에 있어요" 패널을 한 묶음에 둔다. 패널은 묶음 기준으로 겹쳐 떠서 아래 칸을 밀어내지 않는다
+  const wrap = document.createElement("div");
+  wrap.className = "search-wrap";
+
   const form = document.createElement("form");
   form.className = "search-box";
   form.setAttribute("role", "search");
@@ -386,17 +392,373 @@ function renderWebSearch() {
   const input = document.createElement("input");
   input.type = "search";
   input.name = "q";
-  input.placeholder = "웹 검색";
-  input.setAttribute("aria-label", "웹 검색");
+  input.placeholder = "웹 검색 · 내 북마크도 함께 찾아요";
+  input.setAttribute("aria-label", "웹 검색, 내 북마크도 함께 찾아요");
+  input.autocomplete = "off";
+  // 자동 포커스는 주지 않는다 (F11-03)
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-controls", SEARCH_LISTBOX_ID);
   form.appendChild(input);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const text = input.value.trim();
-    if (text === "") return;
-    runWebSearch(text);
+    // 고른 북마크 줄이 있으면 keydown에서 이미 열었다. 여기는 웹 검색만 한다 (F11-01·02·05)
+    submitWebSearch(input.value);
   });
 
-  section.appendChild(form);
+  const panel = document.createElement("div");
+  panel.className = "search-panel hidden";
+  panel.id = SEARCH_PANEL_ID;
+  // 패널 안을 누를 때 검색창의 blur로 패널이 먼저 닫히면 클릭이 안 된다. 기본 동작(포커스 옮기기)을 막는다
+  panel.addEventListener("mousedown", (event) => event.preventDefault());
+
+  input.addEventListener("input", () => {
+    searchPanel.query = input.value;
+    searchPanel.expanded = false;
+    searchPanel.active = -1;
+    updateSearchPanel();
+  });
+  input.addEventListener("keydown", onSearchKeydown);
+  // 글자가 남은 검색창으로 포커스가 돌아오면 같은 검색어로 패널을 다시 연다
+  // (검색창을 다시 누름, Tab으로 돌아옴, 패널 줄의 우클릭 메뉴가 닫히며 포커스를 돌려줌). 새 탭을 열 때 자동 포커스는 주지 않는다 (F11-03)
+  input.addEventListener("focus", () => {
+    if (searchPanel.open) return; // 열려 있으면 다시 그리지 않는다 (drawSearchPanel이 포커스를 돌려놓을 때의 되부름 막기)
+    searchPanel.query = input.value;
+    if (searchPanel.query.trim().length < SEARCH_MIN_CHARS) return;
+    searchPanel.expanded = false;
+    searchPanel.active = -1;
+    updateSearchPanel();
+  });
+  // 검색창 밖을 누르면 닫는다. Tab으로 패널의 버튼에 가는 것은 닫지 않는다
+  input.addEventListener("blur", (event) => {
+    if (panel.contains(event.relatedTarget)) return;
+    closeSearchPanel();
+  });
+  panel.addEventListener("focusout", (event) => {
+    if (event.relatedTarget === input || panel.contains(event.relatedTarget)) return;
+    closeSearchPanel();
+  });
+  panel.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    // 패널이 열려 있는 동안 검색창으로 먼저 돌려놓고 닫는다. 닫은 뒤에 돌려놓으면 focus 처리가 패널을 다시 연다
+    input.focus();
+    closeSearchPanel();
+  });
+
+  wrap.append(form, panel);
+  section.appendChild(wrap);
+
+  // 창 크기가 바뀌면 열린 패널의 최대 높이를 다시 정한다 (독 위까지)
+  window.addEventListener("resize", () => {
+    if (searchPanel.open) fitSearchPanelHeight(panel);
+  });
+}
+
+// ----- 웹 검색창 아래 "북마크에 있어요" 패널 (F14) -----
+// 처음에 보여 줄 북마크 줄 수. 더 있으면 [북마크 N개 더 보기]로 패널 안에서 모두 펼친다
+const SEARCH_PANEL_LIMIT = 4;
+// 이 글자 수(앞뒤 공백 뺀) 이상일 때 찾는다
+const SEARCH_MIN_CHARS = 1;
+const SEARCH_PANEL_ID = "web-search-panel";
+const SEARCH_LISTBOX_ID = "web-search-listbox";
+const SEARCH_OPTION_ID = "web-search-option-";
+
+// 패널의 상태. 검색창 글자(query), 일치한 북마크(hits), 펼침(expanded), 고른 줄(active, -1이면 "웹에서 검색" 줄), 열림(open)
+const searchPanel = { query: "", hits: [], expanded: false, active: -1, open: false };
+
+function searchElements() {
+  const input = document.querySelector("#web-search .search-box input");
+  const panel = document.getElementById(SEARCH_PANEL_ID);
+  return input && panel ? { input, panel } : null;
+}
+
+// 지금 보이는 북마크 줄 수 (펼치기 전에는 최대 SEARCH_PANEL_LIMIT)
+function visibleHitCount() {
+  return searchPanel.expanded ? searchPanel.hits.length : Math.min(SEARCH_PANEL_LIMIT, searchPanel.hits.length);
+}
+
+// 검색어로 북마크를 다시 찾고 패널을 그린다
+// - 입력이 비거나 공백뿐이면 닫는다 (F14-06)
+// - 일치하는 북마크가 없으면 패널을 띄우지 않는다. 웹 검색은 그대로 (F14-05)
+function updateSearchPanel() {
+  const keyword = searchPanel.query.trim();
+  if (keyword.length < SEARCH_MIN_CHARS) {
+    closeSearchPanel();
+    return;
+  }
+  searchPanel.hits = rankBookmarkHits(keyword, searchPool);
+  if (searchPanel.hits.length === 0) {
+    closeSearchPanel();
+    return;
+  }
+  drawSearchPanel();
+}
+
+// renderAll이 부른다. 패널이 열려 있으면 같은 검색어로 결과를 다시 찾는다(고른 줄은 초기화). 닫혀 있으면 아무것도 하지 않는다
+function refreshSearchPanel() {
+  if (!searchPanel.open) return;
+  searchPanel.active = -1;
+  updateSearchPanel();
+}
+
+function closeSearchPanel() {
+  searchPanel.open = false;
+  searchPanel.active = -1;
+  // 패널이 길어서 숨겼던 독을 바로 다시 보여 준다
+  document.body.classList.remove(SEARCH_PANEL_TALL_CLASS);
+  const elements = searchElements();
+  if (!elements) return;
+  elements.panel.classList.add("hidden");
+  elements.panel.replaceChildren();
+  elements.input.setAttribute("aria-expanded", "false");
+  elements.input.removeAttribute("aria-activedescendant");
+}
+
+// 패널을 처음부터 다시 그린다: 맨 위 개수 줄 → 북마크 줄(최대 4개 또는 모두) → [더 보기] → "웹에서 검색" 줄
+function drawSearchPanel(enteringFrom = -1) {
+  const elements = searchElements();
+  if (!elements) return;
+  const { input, panel } = elements;
+  const keyword = searchPanel.query.trim();
+  const total = searchPanel.hits.length;
+  const shown = visibleHitCount();
+
+  const head = document.createElement("div");
+  head.className = "search-panel__head";
+  head.appendChild(icon("check", 16));
+  const headText = document.createElement("span");
+  headText.textContent = `북마크에 있어요 · ${total}개`;
+  head.appendChild(headText);
+
+  const list = document.createElement("div");
+  list.className = "search-panel__list";
+  list.id = SEARCH_LISTBOX_ID;
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", "일치하는 북마크");
+  for (let index = 0; index < shown; index += 1) {
+    const row = renderSearchPanelRow(searchPanel.hits[index], index, keyword);
+    // 펼칠 때 새로 보이는 줄에만 짧은 효과를 준다 (움직임 줄이기 설정이면 newtab.css가 끈다)
+    if (enteringFrom >= 0 && index >= enteringFrom) row.classList.add("search-panel__row--enter");
+    list.appendChild(row);
+  }
+
+  const parts = [head, list];
+  if (shown < total) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "search-panel__more";
+    more.textContent = `북마크 ${total - shown}개 더 보기`;
+    more.addEventListener("click", () => {
+      const from = visibleHitCount();
+      searchPanel.expanded = true;
+      drawSearchPanel(from);
+    });
+    parts.push(more);
+  }
+
+  const web = document.createElement("button");
+  web.type = "button";
+  web.className = "search-panel__web";
+  web.appendChild(icon("search", 16));
+  const webText = document.createElement("span");
+  webText.className = "search-panel__web-text";
+  webText.textContent = `'${keyword}' 웹에서 검색`;
+  const enter = document.createElement("kbd");
+  enter.className = "search-panel__key";
+  enter.textContent = "Enter";
+  web.append(webText, enter);
+  web.addEventListener("click", () => submitWebSearch(input.value));
+  parts.push(web);
+
+  // 포커스가 패널 안([더 보기], "웹에서 검색" 줄)에 있으면 다시 그릴 때 그 버튼이 사라져 포커스를 잃는다
+  // 먼저 검색창으로 돌려놓아 다시 그린 뒤에도 ↓·↑·Esc가 동작하게 한다. 패널이 열려 있는 동안이라 focus 처리는 다시 그리지 않는다
+  if (panel.contains(document.activeElement)) {
+    searchPanel.open = true;
+    input.focus({ preventScroll: true });
+  }
+  panel.replaceChildren(...parts);
+  panel.classList.remove("hidden");
+  searchPanel.open = true;
+  input.setAttribute("aria-expanded", "true");
+  fitSearchPanelHeight(panel);
+  applySearchActive();
+}
+
+// 독 위로 남길 틈과, 독이 없을 때 화면 맨 아래에서 띄울 거리(독과 같은 80px, 크롬 띠 56px를 피한다. newtab.css #dock의 bottom)
+const SEARCH_PANEL_DOCK_GAP = 12;
+const SEARCH_PANEL_BOTTOM_SPACE = 80;
+// 이보다 낮게 줄이지 않는다. 창이 아주 낮을 때만 독과 겹칠 수 있고, 겹치는 곳은 독이 위에서 클릭을 받는다
+const SEARCH_PANEL_MIN_HEIGHT = 160;
+// 독 위까지의 공간에 이만큼의 북마크 줄(+ 머리줄·[더 보기]·"웹에서 검색" 줄)이 들어가지 않으면 패널이 열려 있는 동안 독을 숨긴다
+const SEARCH_PANEL_SURE_ROWS = 3;
+// 독을 숨기는 body 클래스 (newtab.css가 #dock을 숨긴다)
+const SEARCH_PANEL_TALL_CLASS = "is-search-panel-tall";
+
+// 패널의 최대 높이를 정한다. 아래 경계는 두 경우로 나눈다
+// - 넉넉함: 독 위 12px까지에 머리줄 + 북마크 3줄(적으면 그 개수) + [더 보기] + "웹에서 검색" 줄이 들어가면 독 위에서 멈춘다. 독은 보이고 누를 수 있다
+// - 좁음: 들어가지 않으면 패널이 열려 있는 동안만 독을 숨기고, 아래 경계를 화면 맨 아래 80px 위(독과 같은 바닥 여백)까지 늘린다
+// 어느 쪽이든 최대 높이 = min(화면 높이의 절반, 아래 경계 - 패널 위 끝), 최소 160px. 북마크 목록만 줄어든다
+function fitSearchPanelHeight(panel) {
+  const top = panel.getBoundingClientRect().top;
+  const half = window.innerHeight * 0.5;
+  const floorBottom = window.innerHeight - SEARCH_PANEL_BOTTOM_SPACE;
+
+  // 독 자리: 독을 숨겨도(visibility) 자리는 그대로라 같은 값을 잰다. 독이 없거나 화면 밖이면 바닥 여백만 쓴다
+  const dock = document.getElementById("dock");
+  const dockRect = dock?.getBoundingClientRect();
+  const hasDock = Boolean(dockRect && dockRect.height > 0 && dockRect.top < window.innerHeight);
+
+  let tall = false;
+  if (hasDock) {
+    const dockRoom = Math.min(half, dockRect.top - SEARCH_PANEL_DOCK_GAP - top);
+    tall = dockRoom < searchPanelNeededHeight(panel) && Math.min(half, floorBottom - top) > dockRoom;
+  }
+  const bottom = hasDock && !tall ? dockRect.top - SEARCH_PANEL_DOCK_GAP : floorBottom;
+  const room = Math.min(half, bottom - top);
+  panel.style.maxHeight = `${Math.floor(Math.max(SEARCH_PANEL_MIN_HEIGHT, room))}px`;
+
+  document.body.classList.toggle(SEARCH_PANEL_TALL_CLASS, tall);
+  // 숨긴 독 안에 포커스가 있었으면 검색창으로 돌린다 (패널이 열려 있는 동안이라 focus 처리는 다시 그리지 않는다)
+  if (tall && dock.contains(document.activeElement)) {
+    document.querySelector("#web-search .search-box input")?.focus({ preventScroll: true });
+  }
+}
+
+// 머리줄 + 북마크 줄 SEARCH_PANEL_SURE_ROWS개 + [더 보기] + "웹에서 검색" 줄을 줄이지 않고 보여 줄 패널 높이. 실제로 그려진 줄의 높이로 잰다
+function searchPanelNeededHeight(panel) {
+  const list = panel.querySelector(".search-panel__list");
+  if (!list) return 0;
+  // 최대 높이를 잠깐 풀어 줄어들지 않은 높이를 잰다 (부르는 쪽이 바로 다시 정한다)
+  panel.style.maxHeight = "none";
+  const rows = [...list.children].slice(0, SEARCH_PANEL_SURE_ROWS);
+  const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+  const rowsHeight = rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) + gap * Math.max(0, rows.length - 1);
+  return panel.getBoundingClientRect().height - list.getBoundingClientRect().height + rowsHeight;
+}
+
+// 고른 줄 표시(aria-selected, 강조)와 aria-activedescendant를 searchPanel.active대로 맞춘다
+function applySearchActive() {
+  const elements = searchElements();
+  if (!elements) return;
+  const { input, panel } = elements;
+  const rows = panel.querySelectorAll(".search-panel__row");
+  rows.forEach((row, index) => {
+    const selected = index === searchPanel.active;
+    row.setAttribute("aria-selected", String(selected));
+    row.classList.toggle("is-active", selected);
+    if (selected) row.scrollIntoView({ block: "nearest" });
+  });
+  // 북마크 줄을 고르지 않은 동안에는 "웹에서 검색" 줄이 강조된다 (Enter = 웹 검색)
+  panel.querySelector(".search-panel__web")?.classList.toggle("is-active", searchPanel.active < 0);
+  if (searchPanel.active >= 0) input.setAttribute("aria-activedescendant", `${SEARCH_OPTION_ID}${searchPanel.active}`);
+  else input.removeAttribute("aria-activedescendant");
+}
+
+// 검색창의 키: ↓·↑로 북마크 줄 고르기, 고른 줄에서 Enter로 열기, Esc로 패널만 닫기
+function onSearchKeydown(event) {
+  // 한글 조합 중에는 가로채지 않는다. 가로채면 조합 중인 마지막 글자가 사라진다
+  if (event.isComposing || event.keyCode === 229) return;
+  if (!searchPanel.open) return;
+
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const count = visibleHitCount();
+    if (count === 0) return;
+    // -1("웹에서 검색" 줄) → 0 → … → 마지막 줄 → -1 → 0 순으로 돈다. ↑는 거꾸로
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next = searchPanel.active + step;
+    searchPanel.active = next >= count ? -1 : next < -1 ? count - 1 : next;
+    applySearchActive();
+    return;
+  }
+
+  if (event.key === "Enter" && searchPanel.active >= 0) {
+    event.preventDefault();
+    const bookmark = searchPanel.hits[searchPanel.active];
+    closeSearchPanel();
+    if (bookmark) openWithNotice(bookmark);
+    return;
+  }
+
+  if (event.key === "Escape") {
+    // type="search"는 Esc에 글자를 지운다. 패널이 열려 있을 때는 패널만 닫고 글자는 둔다
+    event.preventDefault();
+    closeSearchPanel();
+  }
+}
+
+// 웹 검색 (F11-01·02·05). 주소처럼 보이면 그 주소로, 아니면 기본 검색엔진으로. 빈 입력이면 아무것도 하지 않는다
+function submitWebSearch(value) {
+  const text = String(value ?? "").trim();
+  if (text === "") return;
+  closeSearchPanel();
+  runWebSearch(text).catch((error) => {
+    console.warn("웹 검색을 하지 못했어요", error);
+    showToast("웹 검색을 하지 못했어요");
+  });
+}
+
+// 패널의 북마크 줄: 사이트 아이콘, 제목(찾은 글자 강조), 주소, 들어 있는 폴더 이름 (F14-03)
+// 누르면 그 페이지를 연다. 연 시각은 openBookmark가 기록한다 (F14-04)
+function renderSearchPanelRow(bookmark, index, keyword) {
+  const row = document.createElement("div");
+  row.className = "list__row search-panel__row";
+  row.id = `${SEARCH_OPTION_ID}${index}`;
+  row.setAttribute("role", "option");
+  row.setAttribute("aria-selected", "false");
+  row.appendChild(appIcon(bookmark, 36));
+
+  const text = document.createElement("div");
+  text.className = "list__text";
+  const title = document.createElement("span");
+  title.className = "title";
+  title.append(...highlightText(bookmark.title || bookmark.url || "", keyword));
+  const meta = document.createElement("span");
+  meta.className = "meta";
+  meta.textContent = shortHost(bookmark.url);
+  text.append(title, meta);
+  row.appendChild(text);
+
+  if (bookmark.folderTitle) {
+    const folder = document.createElement("span");
+    folder.className = "search-result__folder";
+    folder.textContent = bookmark.folderTitle;
+    row.appendChild(folder);
+  }
+
+  row.addEventListener("click", () => {
+    closeSearchPanel();
+    openWithNotice(bookmark);
+  });
+  // 패널은 모든 북마크처럼 팝업 밖이라 container 없음 (F14-07). 끌기 손잡이는 붙이지 않음 (F17-04)
+  row.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showContextMenu(bookmark, { x: event.clientX, y: event.clientY });
+  });
+  return row;
+}
+
+// 글자에서 찾은 부분을 <mark>로 감싼 노드 목록을 돌려준다. 제목은 텍스트 노드로만 넣는다 (innerHTML 금지)
+// 소문자로 바꾸면 길이가 달라지는 글자가 있으면 위치가 어긋나므로 강조하지 않는다
+function highlightText(value, keyword) {
+  const lower = value.toLowerCase();
+  const needle = keyword.toLowerCase();
+  if (needle === "" || lower.length !== value.length) return [document.createTextNode(value)];
+  const nodes = [];
+  let from = 0;
+  let at = lower.indexOf(needle, from);
+  while (at !== -1) {
+    if (at > from) nodes.push(document.createTextNode(value.slice(from, at)));
+    const mark = document.createElement("mark");
+    mark.textContent = value.slice(at, at + needle.length);
+    nodes.push(mark);
+    from = at + needle.length;
+    at = lower.indexOf(needle, from);
+  }
+  if (from < value.length) nodes.push(document.createTextNode(value.slice(from)));
+  return nodes;
 }
 
 function formatToday(now = new Date()) {
@@ -445,7 +807,7 @@ function startClockTimer() {
 }
 
 // ----- #all-bookmarks -----
-// 북마크 검색(F14)이 찾는 북마크 목록. 다시 그릴 때마다 최신 목록으로 바꾼다
+// 북마크 검색(F14, 웹 검색창 아래 패널)이 찾는 북마크 목록. 다시 그릴 때마다 최신 목록으로 바꾼다
 let searchPool = [];
 
 // 모든 북마크를 펼쳤는지. 새 탭을 열 때마다 접힌 채(최근 2줄만) 시작하고, 저장하지 않는다.
@@ -476,7 +838,7 @@ function renderAllBookmarks(bookmarks, stored) {
   const sorted = sortNewestFirst(bookmarks);
   searchPool = sorted;
 
-  // 제목·검색창·결과 칸은 한 번만 만든다. 다시 그릴 때 새로 만들면 입력 중이던 글자가 지워진다 (웹 검색창과 같은 방식)
+  // 제목·격자·버튼은 한 번만 만들고, 다시 그릴 때는 격자 안만 바꾼다
   if (!section.querySelector(".bookmark-grid")) buildAllBookmarks(section);
 
   const grid = section.querySelector(".bookmark-grid");
@@ -488,11 +850,12 @@ function renderAllBookmarks(bookmarks, stored) {
   }
   applyAllExpanded(section);
 
-  // 결과 리스트는 다시 그린 북마크 목록으로 새로 찾는다 (검색 중에 북마크가 바뀌어도 맞게)
-  updateBookmarkSearch(section);
+  // 북마크가 하나도 없으면 안내 문구를 보인다 (F01-05)
+  section.querySelector(".all-empty")?.classList.toggle("hidden", sorted.length > 0);
 }
 
-// #all-bookmarks 안의 고정 부분: 제목, 북마크 검색창, 검색 결과 칸, 북마크 격자, 북마크가 없을 때의 안내
+// #all-bookmarks 안의 고정 부분: 제목, 북마크 격자, [모든 북마크 살펴보기], 북마크가 없을 때의 안내
+// 북마크 검색은 위쪽 웹 검색창 하나로 합쳐서(11/28 변경) 이 영역에는 검색창을 두지 않는다
 function buildAllBookmarks(section) {
   section.replaceChildren();
 
@@ -508,25 +871,6 @@ function buildAllBookmarks(section) {
   headText.append(title, desc);
   head.append(headText);
   section.append(head);
-
-  // 북마크 검색창. 글자를 입력할 때마다 결과를 갱신한다 (F14-01). 웹 검색창과는 연동하지 않는다
-  const searchLabel = document.createElement("label");
-  searchLabel.className = "bookmark-search";
-  searchLabel.appendChild(icon("search", 16));
-  const searchInput = document.createElement("input");
-  searchInput.type = "search";
-  searchInput.name = "bookmark-q";
-  searchInput.placeholder = "북마크 제목 또는 주소로 검색";
-  searchInput.setAttribute("aria-label", "북마크 검색");
-  searchInput.addEventListener("input", () => updateBookmarkSearch(section));
-  searchLabel.appendChild(searchInput);
-  section.append(searchLabel);
-
-  // 검색 결과 리스트 (검색창 바로 아래). 검색어가 없으면 숨긴다 (F14-06)
-  const results = document.createElement("div");
-  results.className = "search-results list hidden";
-  results.setAttribute("aria-live", "polite");
-  section.append(results);
 
   const grid = document.createElement("div");
   grid.className = "bookmark-grid is-collapsed";
@@ -575,75 +919,8 @@ function applyAllExpanded(section) {
   button.replaceChildren(label, icon("chevron", 16));
 }
 
-// 검색창의 글자에 맞춰 결과 리스트와 격자를 바꾼다
-// - 글자가 있으면: 결과 리스트를 보이고 격자는 숨긴다. 일치하는 북마크가 없으면 안내 문구 (F14-05)
-// - 글자가 없으면(공백만 있어도): 결과 리스트를 닫고 격자를 다시 보인다 (F14-06)
-function updateBookmarkSearch(section) {
-  const input = section.querySelector(".bookmark-search input");
-  const results = section.querySelector(".search-results");
-  const grid = section.querySelector(".bookmark-grid");
-  const emptyAll = section.querySelector(".all-empty");
-  if (!input || !results || !grid || !emptyAll) return;
-
-  const query = input.value;
-  const searching = query.trim() !== "";
-
-  results.replaceChildren();
-  results.classList.toggle("hidden", !searching);
-  grid.classList.toggle("hidden", searching);
-  emptyAll.classList.toggle("hidden", searching || searchPool.length > 0);
-  if (!searching) return;
-
-  const matches = searchBookmarks(query, searchPool);
-  if (matches.length === 0) {
-    const none = document.createElement("p");
-    none.className = "empty-note";
-    none.textContent = "일치하는 북마크가 없어요";
-    results.appendChild(none);
-    return;
-  }
-  for (const bookmark of matches) {
-    results.appendChild(renderSearchResultRow(bookmark));
-  }
-}
-
-// 검색 결과 한 줄: 사이트 아이콘, 제목, 주소, 들어 있는 폴더 이름 (F14-03)
-// 누르면 그 페이지를 연다. 연 시각은 openBookmark가 기록한다 (F14-04)
-function renderSearchResultRow(bookmark) {
-  const row = document.createElement("button");
-  row.type = "button";
-  row.className = "list__row";
-  row.appendChild(appIcon(bookmark, 44));
-
-  const text = document.createElement("div");
-  text.className = "list__text";
-  const title = document.createElement("span");
-  title.className = "title";
-  title.textContent = bookmark.title || bookmark.url || "";
-  const meta = document.createElement("span");
-  meta.className = "meta";
-  meta.textContent = bookmark.url || "";
-  text.append(title, meta);
-  row.appendChild(text);
-
-  if (bookmark.folderTitle) {
-    const folder = document.createElement("span");
-    folder.className = "search-result__folder";
-    folder.textContent = bookmark.folderTitle;
-    row.appendChild(folder);
-  }
-
-  row.addEventListener("click", () => openWithNotice(bookmark));
-  // 모든 북마크 영역이라 container 없음 (F14-07). 끌기 손잡이는 붙이지 않음 (F17-04)
-  row.addEventListener("contextmenu", (event) => {
-    event.preventDefault();
-    showContextMenu(bookmark, { x: event.clientX, y: event.clientY });
-  });
-  return row;
-}
-
 // F02-05: javascript: 북마크는 열지 않고(openBookmark가 false를 돌려준다) 안내를 띄운다
-// 북마크를 여는 곳(모든 북마크, 독)은 이 함수를 쓴다
+// 북마크를 여는 곳(모든 북마크, 독, 웹 검색창 아래 패널)은 이 함수를 쓴다
 async function openWithNotice(bookmark) {
   const opened = await openBookmark(bookmark);
   if (opened === false) showToast("이 북마크는 새 탭에서 실행할 수 없어요");
