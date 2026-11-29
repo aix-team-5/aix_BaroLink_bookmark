@@ -506,6 +506,8 @@ function refreshSearchPanel() {
 function closeSearchPanel() {
   searchPanel.open = false;
   searchPanel.active = -1;
+  // 패널이 길어서 숨겼던 독을 바로 다시 보여 준다
+  document.body.classList.remove(SEARCH_PANEL_TALL_CLASS);
   const elements = searchElements();
   if (!elements) return;
   elements.panel.classList.add("hidden");
@@ -589,15 +591,51 @@ const SEARCH_PANEL_DOCK_GAP = 12;
 const SEARCH_PANEL_BOTTOM_SPACE = 80;
 // 이보다 낮게 줄이지 않는다. 창이 아주 낮을 때만 독과 겹칠 수 있고, 겹치는 곳은 독이 위에서 클릭을 받는다
 const SEARCH_PANEL_MIN_HEIGHT = 160;
+// 독 위까지의 공간에 이만큼의 북마크 줄(+ 머리줄·[더 보기]·"웹에서 검색" 줄)이 들어가지 않으면 패널이 열려 있는 동안 독을 숨긴다
+const SEARCH_PANEL_SURE_ROWS = 3;
+// 독을 숨기는 body 클래스 (newtab.css가 #dock을 숨긴다)
+const SEARCH_PANEL_TALL_CLASS = "is-search-panel-tall";
 
-// 패널의 최대 높이 = min(화면 높이의 절반, 아래 경계 - 패널 위 끝). 독은 늘 위에 떠 있으므로 패널이 독에 닿지 않게 줄인다
-// 북마크 목록만 줄어들고 머리줄·[더 보기]·"웹에서 검색" 줄은 그대로 보인다
+// 패널의 최대 높이를 정한다. 아래 경계는 두 경우로 나눈다
+// - 넉넉함: 독 위 12px까지에 머리줄 + 북마크 3줄(적으면 그 개수) + [더 보기] + "웹에서 검색" 줄이 들어가면 독 위에서 멈춘다. 독은 보이고 누를 수 있다
+// - 좁음: 들어가지 않으면 패널이 열려 있는 동안만 독을 숨기고, 아래 경계를 화면 맨 아래 80px 위(독과 같은 바닥 여백)까지 늘린다
+// 어느 쪽이든 최대 높이 = min(화면 높이의 절반, 아래 경계 - 패널 위 끝), 최소 160px. 북마크 목록만 줄어든다
 function fitSearchPanelHeight(panel) {
-  const dockRect = document.getElementById("dock")?.getBoundingClientRect();
-  const dockVisible = dockRect && dockRect.height > 0 && dockRect.top < window.innerHeight;
-  const bottom = dockVisible ? dockRect.top - SEARCH_PANEL_DOCK_GAP : window.innerHeight - SEARCH_PANEL_BOTTOM_SPACE;
-  const room = Math.min(window.innerHeight * 0.5, bottom - panel.getBoundingClientRect().top);
+  const top = panel.getBoundingClientRect().top;
+  const half = window.innerHeight * 0.5;
+  const floorBottom = window.innerHeight - SEARCH_PANEL_BOTTOM_SPACE;
+
+  // 독 자리: 독을 숨겨도(visibility) 자리는 그대로라 같은 값을 잰다. 독이 없거나 화면 밖이면 바닥 여백만 쓴다
+  const dock = document.getElementById("dock");
+  const dockRect = dock?.getBoundingClientRect();
+  const hasDock = Boolean(dockRect && dockRect.height > 0 && dockRect.top < window.innerHeight);
+
+  let tall = false;
+  if (hasDock) {
+    const dockRoom = Math.min(half, dockRect.top - SEARCH_PANEL_DOCK_GAP - top);
+    tall = dockRoom < searchPanelNeededHeight(panel) && Math.min(half, floorBottom - top) > dockRoom;
+  }
+  const bottom = hasDock && !tall ? dockRect.top - SEARCH_PANEL_DOCK_GAP : floorBottom;
+  const room = Math.min(half, bottom - top);
   panel.style.maxHeight = `${Math.floor(Math.max(SEARCH_PANEL_MIN_HEIGHT, room))}px`;
+
+  document.body.classList.toggle(SEARCH_PANEL_TALL_CLASS, tall);
+  // 숨긴 독 안에 포커스가 있었으면 검색창으로 돌린다 (패널이 열려 있는 동안이라 focus 처리는 다시 그리지 않는다)
+  if (tall && dock.contains(document.activeElement)) {
+    document.querySelector("#web-search .search-box input")?.focus({ preventScroll: true });
+  }
+}
+
+// 머리줄 + 북마크 줄 SEARCH_PANEL_SURE_ROWS개 + [더 보기] + "웹에서 검색" 줄을 줄이지 않고 보여 줄 패널 높이. 실제로 그려진 줄의 높이로 잰다
+function searchPanelNeededHeight(panel) {
+  const list = panel.querySelector(".search-panel__list");
+  if (!list) return 0;
+  // 최대 높이를 잠깐 풀어 줄어들지 않은 높이를 잰다 (부르는 쪽이 바로 다시 정한다)
+  panel.style.maxHeight = "none";
+  const rows = [...list.children].slice(0, SEARCH_PANEL_SURE_ROWS);
+  const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+  const rowsHeight = rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) + gap * Math.max(0, rows.length - 1);
+  return panel.getBoundingClientRect().height - list.getBoundingClientRect().height + rowsHeight;
 }
 
 // 고른 줄 표시(aria-selected, 강조)와 aria-activedescendant를 searchPanel.active대로 맞춘다

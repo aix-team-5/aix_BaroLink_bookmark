@@ -175,6 +175,7 @@
   /* 창 열기·닫기 효과 (F12). 값 하나만 바꾸면 모든 창이 같이 바뀐다 */
   --motion-dialog: 320ms;                   /* 창과 어두운 배경이 나타나고 사라지는 시간 */
   --ease-dialog: cubic-bezier(.2, .8, .2, 1); /* 창의 위치·크기 곡선. 끝에서 부드럽게 멈춘다 */
+  --motion-dock: 150ms;                     /* 낮은 창에서 검색 패널이 길어질 때 독이 숨고 나타나는 시간 (F14) */
 
   color-scheme: light;
   font-family: var(--font-system);
@@ -944,6 +945,20 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .search-panel__row--enter {
     animation: none;
+  }
+}
+
+/* 낮은 창에서 독 위의 공간에 북마크 3줄이 들어가지 않으면 render.js가 body에 붙인다. 패널이 열려 있는 동안만 독을 숨긴다
+   display: none은 쓰지 않는다. 독 자리가 그대로 있어야 render.js가 독 위 공간을 같은 값으로 잰다 */
+body.is-search-panel-tall #dock {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #dock {
+    transition: opacity var(--motion-dock) ease-out, visibility var(--motion-dock);
   }
 }
 
