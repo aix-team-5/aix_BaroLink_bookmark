@@ -11,6 +11,7 @@ import {
   restoreBookmark,
 } from "../bookmarks.js";
 import { makeDraggable, makeDropTarget, makeSortable } from "../dnd.js";
+import { folderMoveTargets } from "../plan.js";
 import { load, pin, restoreStored, snapshotStored, unpin } from "../store.js";
 import { appIcon, icon, showToast } from "../ui.js";
 
@@ -37,14 +38,22 @@ let openFolderId = null;
 // draft: 입력 칸에 친 글자 · message: 팝업 안 안내 줄 { text, error } 또는 null · busy: 크롬 북마크를 바꾸는 중
 // focusKey: 다음에 그릴 때 포커스할 요소의 data-focus-key. 쓰고 나면 null
 // job: busy를 건 작업 번호 (없으면 0). 팝업을 닫고 다른 작업을 시작했을 때 앞 작업이 끝나며 뒤 작업의 busy를 풀지 않게 한다
-let popup = { mode: "view", draft: "", message: null, busy: false, focusKey: null, job: 0 };
+// mode에는 "subcreate"(팝업에서 하위 폴더 만들기)도 있다
+// selectAll: 다음에 그릴 때 이름 입력 칸의 글자를 전체 선택한다 (제목 옆 연필로 이름 바꾸기를 막 시작했을 때). 쓰고 나면 false
+// awaitFocus: 하위 폴더를 만든 뒤 render.js가 다시 그려 새 폴더 타일이 생기면 포커스할 data-focus-key. 찾으면 null
+let popup = { mode: "view", draft: "", message: null, busy: false, focusKey: null, job: 0, selectAll: false, awaitFocus: null };
 // 마지막으로 시작한 작업 번호 (0부터 1씩 늘린다)
 let lastJob = 0;
 // 지금 열려 있는 우클릭 메뉴. 한 번에 하나. 닫히면 null
-// { el, bookmark, container, page: "main" | "folders", x, y, busy, returnFocus, returnKey, cleanup, pinned }
-// returnKey: returnFocus가 우리 폴더 팝업의 앱 타일이면 그 data-focus-key. 다시 그려져 타일이 바뀌어도 새 타일을 찾는다
-// pinned: 독에 고정돼 있는가. true | false | null(아직 모름). 메인 화면을 다시 그릴 때 이 값을 쓴다 (다시 읽지 않는다)
+// { el, kind, bookmark, folder, container, page: "main" | "folders", foldersOnly, x, y, busy, returnFocus, returnKey, cleanup, pinned }
+// kind: "bookmark"(앱 메뉴, F15) | "folder"(폴더 메뉴, F03). bookmark·folder는 kind에 맞는 쪽만 있고 다른 쪽은 null
+// foldersOnly: 팝업 머리말 [폴더로 이동]으로 연 메뉴. 폴더 목록 화면만 있고 메인 화면으로 돌아가지 않는다
+// returnKey: returnFocus가 우리 폴더 팝업 안의 요소면 그 data-focus-key. 다시 그려져 요소가 바뀌어도 새 요소를 찾는다
+// pinned: 독에 고정돼 있는가. true | false | null(아직 모름). 메인 화면을 다시 그릴 때 이 값을 쓴다 (다시 읽지 않는다). 폴더 메뉴는 쓰지 않는다
 let menu = null;
+// 마지막으로 옮긴 앱 폴더 하나. [되돌리기]는 이것만 된다 (F03-13). 화면 메모리에만 두고 저장 항목에 쓰지 않는다. 없으면 null
+// { id, title, oldParentId, oldIndex, timer, undoing }
+let folderMoved = null;
 // 마지막으로 지운 북마크 하나. 되돌리기는 이것만 된다 (F15-06). 화면 메모리에만 두고 저장 항목에 쓰지 않는다 (F15-12). 없으면 null
 // { saved: removeBookmark의 출력, snap: snapshotStored의 출력, folderId, slot, timer, undoing }
 // folderId·slot: 우리 폴더 팝업 안 앱 격자에 되돌리기 칸을 그릴 때 그 폴더 ID와 칸 자리. 칸이 아니라 showToast로 보여 줄 때는 null
@@ -81,6 +90,8 @@ function resetPopup() {
   popup.busy = false;
   popup.focusKey = null;
   popup.job = 0;
+  popup.selectAll = false;
+  popup.awaitFocus = null;
 }
 
 // 크롬 북마크를 바꾸는 작업을 시작한다: 새 작업 번호로 busy를 건다. 그 번호를 돌려준다
@@ -142,16 +153,28 @@ function canDropInto(folder) {
   return folder.rootChosen !== false && folder.rootType !== "managed";
 }
 
-// 폴더 하나: 미리보기 앱 아이콘(최대 4개) + 이름 + 개수. 누르면 폴더 팝업을 연다
-function folderTile(folder, items) {
+// 폴더 하나: 미리보기(최대 4칸) + 이름 + 개수. 누르면 폴더 팝업을 연다
+// items: 바로 아래 북마크 · subfolders: 바로 아래 하위 폴더 (index 순, foldersIn)
+// 미리보기는 하위 폴더를 앞칸에 먼저(팝업 안 순서와 같게) 폴더 모양으로, 남은 칸을 앱 아이콘으로 채운다
+// 개수는 하위 폴더가 있으면 "폴더 2 · 4개", 없으면 "4개". 북마크 수는 바로 아래만 센다 (하위 폴더 안은 세지 않음)
+function folderTile(folder, items, subfolders = []) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "folder";
   button.dataset.folderId = folder.id;
+  const title = folder.title || "이름 없는 폴더";
 
   const thumb = document.createElement("span");
   thumb.className = "folder__thumb";
-  for (const bookmark of items.slice(0, PREVIEW_COUNT)) {
+  for (const sub of subfolders.slice(0, PREVIEW_COUNT)) {
+    // 하위 폴더 칸: 글자 없이 폴더 아이콘만 (이름은 팝업에서 본다). icon()은 aria-hidden이다. 모양은 newtab.css .folder__sub
+    const cell = document.createElement("span");
+    cell.className = "folder__sub";
+    cell.dataset.subfolderId = sub.id;
+    cell.appendChild(icon("folder", 22));
+    thumb.appendChild(cell);
+  }
+  for (const bookmark of items.slice(0, Math.max(0, PREVIEW_COUNT - subfolders.length))) {
     const tile = appIcon(bookmark, PREVIEW_ICON_SIZE);
     // 미리보기 칸 크기에 맞춘다
     tile.style.width = "100%";
@@ -162,11 +185,17 @@ function folderTile(folder, items) {
   // 폴더 이름은 textContent로만 넣는다 (innerHTML 금지)
   const name = document.createElement("span");
   name.className = "folder__name";
-  name.textContent = folder.title || "이름 없는 폴더";
+  name.textContent = title;
 
   const count = document.createElement("span");
   count.className = "folder__count";
-  count.textContent = `${items.length}개`;
+  count.textContent = subfolders.length > 0 ? `폴더 ${subfolders.length} · ${items.length}개` : `${items.length}개`;
+
+  // 스크린리더 이름: 보이는 이름이 먼저 오게 "졸업프로젝트, 하위 폴더 2개, 북마크 4개" (하위 폴더가 없으면 "알바·취준, 북마크 3개")
+  const parts = [title];
+  if (subfolders.length > 0) parts.push(`하위 폴더 ${subfolders.length}개`);
+  parts.push(`북마크 ${items.length}개`);
+  button.setAttribute("aria-label", parts.join(", "));
 
   button.append(thumb, name, count);
   button.addEventListener("click", () => openFolderPopup(folder.id));
@@ -218,10 +247,15 @@ export function showFolders(tree) {
 
     slot.replaceChildren();
     for (const folder of topFolders(tree)) {
-      const tile = folderTile(folder, bookmarksIn(tree, folder.id));
+      const tile = folderTile(folder, bookmarksIn(tree, folder.id), foldersIn(tree, folder.id));
       // 앱을 끌어 이 폴더 위에 놓으면 맨 뒤로 옮긴다 (F17-01). 지금 들어 있는 폴더인지는 dnd.js가 본다 (F17-05)
       // folderTile은 팝업 하위 폴더에도 쓰므로 놓는 쪽은 부르는 곳에서 붙인다. [새 폴더] 칸에는 붙이지 않는다
       if (canDropInto(folder)) makeDropTarget(tile, folder.id, { name: folder.title || "이름 없는 폴더" });
+      // 폴더 우클릭 메뉴 (F03-09). 줄에서 연 메뉴는 document.body에 붙인다
+      tile.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        showFolderMenu(folder, { x: event.clientX, y: event.clientY });
+      });
       slot.appendChild(tile);
     }
     // 북마크바를 찾지 못하면 만들 곳이 없으므로 [새 폴더] 칸을 그리지 않는다
@@ -388,14 +422,25 @@ function slideInPanel(panel) {
 }
 
 // 새 패널에서 포커스를 되살린다
-// 이름 입력 칸이 있으면(만들기·이름 바꾸기) 입력 칸이 먼저. 그다음 popup.focusKey, 없으면 옛 패널에서 읽어 둔 키
+// 이름 입력 칸이 있으면(만들기·이름 바꾸기·하위 폴더 만들기) 입력 칸이 먼저. 그다음 popup.focusKey, 없으면 옛 패널에서 읽어 둔 키
 // 그 요소가 없거나 누를 수 없으면(옮겨서 타일이 빠짐, 바꾸는 중이라 꺼짐 등) 닫기 버튼
 // 포커스가 패널 밖(우클릭 메뉴, body 등)에 있었고 focusKey도 없으면 건드리지 않는다 (메뉴의 포커스를 뺏지 않게)
+// 방금 만든 하위 폴더(popup.awaitFocus)의 타일이 새로 그려졌으면 그 타일이 가장 먼저다
 function restorePanelFocus(panel, hadFocus, oldKey) {
+  if (popup.awaitFocus) {
+    const made = panel.querySelector(`[data-focus-key="${CSS.escape(popup.awaitFocus)}"]`);
+    if (made && !made.disabled) {
+      popup.awaitFocus = null;
+      popup.focusKey = null;
+      made.focus({ preventScroll: true });
+      return;
+    }
+  }
   const wanted = popup.focusKey ?? oldKey;
   popup.focusKey = null;
-  if (popup.mode === "create" || popup.mode === "rename") {
-    focusNameInput(panel);
+  if (popup.mode === "create" || popup.mode === "rename" || popup.mode === "subcreate") {
+    focusNameInput(panel, popup.selectAll);
+    popup.selectAll = false;
     if (panel.contains(document.activeElement)) return;
   }
   if (!wanted && !hadFocus) return;
@@ -406,10 +451,15 @@ function restorePanelFocus(panel, hadFocus, oldKey) {
 
 // 입력 칸에 커서를 두고 글자 끝으로 옮긴다 (다시 그려져도 이어서 칠 수 있게)
 // 닫힌 <dialog> 안에서는 focus가 되지 않으므로 showModal 뒤에도 한 번 더 부른다
-function focusNameInput(container) {
+// selectAll: 글자 전체를 선택한다 (이름 바꾸기를 막 시작했을 때)
+function focusNameInput(container, selectAll = false) {
   const input = container.querySelector("input");
   if (!input || input.disabled) return;
   input.focus();
+  if (selectAll) {
+    input.select();
+    return;
+  }
   const end = input.value.length;
   input.setSelectionRange(end, end);
 }
@@ -455,11 +505,11 @@ function createPanel(dialog) {
 
 // 폴더 이름 입력 칸. 친 글자는 popup.draft에 둔다 (다시 그리지는 않는다)
 // newtab.css에 입력 칸 클래스가 없어 공통 값만 인라인으로 둔다 (팀원 D에게 클래스 부탁)
-function nameInput(label = "폴더 이름") {
+function nameInput(label = "폴더 이름", placeholder = "폴더 이름") {
   const input = document.createElement("input");
   input.type = "text";
   input.setAttribute("aria-label", label);
-  input.placeholder = "폴더 이름";
+  input.placeholder = placeholder;
   input.value = popup.draft;
   input.disabled = popup.busy;
   input.style.width = "100%";
@@ -602,14 +652,20 @@ function popupBreadcrumb(parentFolder) {
   return breadcrumb;
 }
 
-// 머리말: 폴더 이름 · 개수 · 닫기 버튼
+// 머리말: 폴더 이름(옆에 연필) · 개수 · 닫기 버튼
+// 이름 바꾸기 모드면 제목 자리가 입력 칸 + [저장] [취소]로 바뀐다 (F03-05)
 function popupHeader(dialog, info) {
   const count = visibleItems(info).length;
   const subtitle =
     info.subfolders.length > 0
       ? `폴더 ${info.subfolders.length}개와 북마크 ${count}개가 이 폴더에 저장되어 있어요.`
       : `${count}개의 북마크가 이 폴더에 저장되어 있어요.`;
-  return dialogHeader(dialog, info.title, subtitle, editArea(dialog, info));
+  const title = {};
+  if (canEdit(info)) {
+    if (popup.mode === "rename") title.editing = renameForm(dialog, info);
+    else title.tail = [renameButton(dialog)];
+  }
+  return dialogHeader(dialog, info.title, subtitle, editArea(dialog, info), title);
 }
 
 // 편집할 수 있는 폴더: 앱 폴더(북마크바·기타 북마크·모바일 북마크 자체는 아님)이고 관리자가 정한 폴더가 아님
@@ -618,38 +674,96 @@ function canEdit(info) {
   return Boolean(info.folder) && info.folder.rootType !== "managed";
 }
 
-// 머리말 부제목 아래의 편집 자리. popup.mode에 따라 버튼 줄 · 이름 입력 · 삭제 확인을 그린다
+// 머리말 부제목 아래의 편집 자리. popup.mode에 따라 버튼 줄 · 하위 폴더 이름 입력 · 삭제 확인을 그린다
+// 이름 바꾸기 입력 칸은 제목 자리에 있으므로(popupHeader) 여기에는 안내 줄만 둔다
 function editArea(dialog, info) {
-  if (popup.mode === "rename" && canEdit(info)) return [renameForm(dialog, info)];
+  if (popup.mode === "rename" && canEdit(info)) {
+    const message = messageLine();
+    return message ? [message] : [];
+  }
   if (popup.mode === "delete" && canEdit(info)) return deleteConfirm(dialog, info);
+  if (popup.mode === "subcreate" && canEdit(info) && canDropInto(info.folder)) return [subcreateForm(dialog, info)];
 
   const nodes = [];
-  if (canEdit(info)) nodes.push(editButtons(dialog));
+  if (canEdit(info)) nodes.push(editButtons(dialog, info));
   // 안내 줄 (예: 하위 폴더를 지운 뒤 결과 안내). 다른 폴더로 가거나 닫으면 resetPopup으로 지워진다
   const message = messageLine();
   if (message) nodes.push(message);
   return nodes;
 }
 
-// 보기 모드의 버튼 줄: [이름 바꾸기] [폴더 삭제]
-function editButtons(dialog) {
+// 이름 바꾸기 모드로 들어간다: 입력 칸에 지금 이름을 넣고 전체 선택 (연필 버튼, 우클릭 메뉴 "이름 바꾸기")
+function startRename(dialog, info) {
+  popup.mode = "rename";
+  popup.draft = info?.folder?.title ?? "";
+  popup.message = null;
+  popup.selectAll = true;
+  redrawPopup(dialog);
+}
+
+// 제목 옆 연필 버튼: 누르면 제목 자리가 이름 입력 칸으로 바뀐다 (F03-05). 바꾸는 중에는 누를 수 없다
+// data-focus-key "rename": 이름 바꾸기를 끝내면(backToView) 여기로 포커스가 돌아온다
+function renameButton(dialog) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn--icon";
+  button.dataset.focusKey = "rename";
+  button.setAttribute("aria-label", "폴더 이름 바꾸기");
+  button.title = "폴더 이름 바꾸기";
+  // 눌리는 크기 32px (8px + 아이콘 16px + 8px). 긴 이름에 밀려 줄어들지 않게 한다
+  button.style.padding = "var(--space-2)";
+  button.style.flexShrink = "0";
+  button.appendChild(icon("pencil", 16));
+  button.disabled = popup.busy;
+  button.addEventListener("click", () => {
+    if (popup.busy) return;
+    startRename(dialog, findFolder(latestTree, openFolderId));
+  });
+  return button;
+}
+
+// 보기 모드의 버튼 줄: [+ 하위 폴더 만들기] [폴더로 이동] [폴더 삭제] (F03-15)
+// [하위 폴더 만들기]는 그 안에 넣을 수 있는 폴더(canDropInto: 관리자·고르지 않은 쪽 제외)에만 둔다
+// 좁은 창에서 넘치면 줄을 바꾼다
+function editButtons(dialog, info) {
   const row = document.createElement("div");
   row.style.display = "flex";
+  row.style.flexWrap = "wrap";
   row.style.gap = "var(--space-2)";
   row.style.marginTop = "var(--space-3)";
 
-  const rename = document.createElement("button");
-  rename.type = "button";
-  rename.className = "btn btn--ghost";
-  rename.dataset.focusKey = "rename";
-  rename.textContent = "이름 바꾸기";
-  rename.disabled = popup.busy;
-  rename.addEventListener("click", () => {
-    const info = findFolder(latestTree, openFolderId);
-    popup.mode = "rename";
-    popup.draft = info?.folder?.title ?? "";
-    popup.message = null;
-    redrawPopup(dialog);
+  if (canDropInto(info.folder)) {
+    const sub = document.createElement("button");
+    sub.type = "button";
+    sub.className = "btn btn--ghost";
+    sub.dataset.focusKey = "subcreate";
+    sub.append(icon("plus", 16), "하위 폴더 만들기");
+    sub.disabled = popup.busy;
+    sub.addEventListener("click", () => {
+      if (popup.busy) return;
+      popup.mode = "subcreate";
+      popup.draft = "";
+      popup.message = null;
+      redrawPopup(dialog);
+    });
+    row.appendChild(sub);
+  }
+
+  // [폴더로 이동]: 우클릭 메뉴의 "폴더로 이동" 화면과 같은 목록을 이 버튼 아래에 메뉴로 띄운다 (팝업 안에 붙인다)
+  const move = document.createElement("button");
+  move.type = "button";
+  move.className = "btn btn--ghost";
+  move.dataset.focusKey = "move";
+  move.textContent = "폴더로 이동";
+  move.setAttribute("aria-haspopup", "menu");
+  move.disabled = popup.busy;
+  move.addEventListener("click", () => {
+    // 바꾸는 중이면 열지 않는다 (버튼도 꺼져 있다)
+    if (popup.busy) return;
+    const current = findFolder(latestTree, openFolderId);
+    if (!current?.folder) return;
+    const rect = move.getBoundingClientRect();
+    showFolderMenu(current.folder, { x: rect.left, y: rect.bottom + MENU_MARGIN / 2, container: dialog, foldersOnly: true });
   });
 
   const remove = document.createElement("button");
@@ -664,11 +778,11 @@ function editButtons(dialog) {
     redrawPopup(dialog);
   });
 
-  row.append(rename, remove);
+  row.append(move, remove);
   return row;
 }
 
-// 편집을 끝내고 보기 모드로 돌아간다. focusKey: 돌아간 뒤 포커스할 버튼 ("rename" | "delete")
+// 편집을 끝내고 보기 모드로 돌아간다. focusKey: 돌아간 뒤 포커스할 버튼 ("rename"(연필) | "subcreate" | "delete")
 function backToView(dialog, focusKey = null) {
   popup.focusKey = focusKey;
   popup.mode = "view";
@@ -676,19 +790,98 @@ function backToView(dialog, focusKey = null) {
   redrawPopup(dialog);
 }
 
-// 이름 바꾸기 모드: 입력 칸 + 안내 줄 + [저장] [취소] (F03-05, F03-07)
+// 이름 바꾸기 모드: 제목 자리의 입력 칸 + [저장] [취소] (F03-05, F03-07). 안내 줄은 부제목 아래(editArea)
+// Enter = 저장(form submit), Esc = 취소(getPopup의 cancel 처리). 좁으면 버튼이 아래 줄로 내려간다
 function renameForm(dialog, info) {
   const form = document.createElement("form");
-  form.style.marginTop = "var(--space-3)";
+  form.style.display = "flex";
+  form.style.flexWrap = "wrap";
+  form.style.alignItems = "center";
+  form.style.gap = "var(--space-2)";
+  form.style.flex = "1";
+  form.style.minWidth = "0";
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     submitRename(dialog, info);
   });
-  form.appendChild(nameInput("새 폴더 이름"));
+  const input = nameInput("새 폴더 이름");
+  // 제목과 같은 글자 크기로 (제목 자리가 그대로 입력 칸이 된 것처럼)
+  input.style.font = "inherit";
+  input.style.flex = "1 1 calc(var(--space-10) * 4)";
+  input.style.minWidth = "0";
+  input.style.width = "auto";
+  input.style.padding = "var(--space-1) var(--space-3)";
+  const row = actionRow("저장", () => backToView(dialog, "rename"));
+  row.style.marginTop = "0";
+  form.append(input, row);
+  return form;
+}
+
+// 하위 폴더 만들기 모드: 입력 칸("하위 폴더 이름") + 안내 줄 + [만들기] [취소] (버튼 줄 자리)
+function subcreateForm(dialog, info) {
+  const form = document.createElement("form");
+  form.style.marginTop = "var(--space-3)";
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitSubcreate(dialog, info);
+  });
+  form.appendChild(nameInput("하위 폴더 이름", "하위 폴더 이름"));
   const message = messageLine();
   if (message) form.appendChild(message);
-  form.appendChild(actionRow("저장", () => backToView(dialog, "rename")));
+  form.appendChild(actionRow("만들기", () => backToView(dialog, "subcreate")));
   return form;
+}
+
+// [만들기]를 눌렀을 때: 지금 보고 있는 폴더 안 맨 뒤에 하위 폴더를 만든다 (깊이 제한 없음)
+// 새 하위 폴더 타일은 render.js가 크롬 알림을 받아 showFolders를 다시 부르면 생긴다. 다시 그리라고 부르지 않는다
+async function submitSubcreate(dialog, info) {
+  if (popup.busy) return;
+  const name = popup.draft.trim();
+  if (!name) {
+    // 빈 이름·공백뿐이면 createFolder를 부르지 않는다 (F03-07)
+    popup.message = { text: "폴더 이름을 입력해 주세요", error: true };
+    redrawPopup(dialog);
+    return;
+  }
+  // createFolder(N02)는 같은 부모에 같은 이름이 있으면 그 폴더를 돌려줘서, 막지 않으면 아무 일도 안 일어난 것처럼 보인다 (submitCreate와 같은 이유)
+  const folders = Array.isArray(latestTree?.folders) ? latestTree.folders : [];
+  if (folders.some((folder) => folder.parentId === info.id && folder.title === name)) {
+    popup.message = { text: "이 폴더에 같은 이름의 폴더가 이미 있어요", error: true };
+    redrawPopup(dialog);
+    return;
+  }
+
+  // 그사이 팝업을 닫았거나 다른 폴더로 갔으면 팝업은 건드리지 않고 #toast로 알린다
+  const stillMaking = () => stillOn(dialog, info) && popup.mode === "subcreate";
+  const job = startJob();
+  popup.message = null;
+  redrawPopup(dialog);
+  let made;
+  try {
+    made = await createFolder(name, info.id);
+  } catch (error) {
+    console.warn("폴더를 만들지 못했어요", error);
+    if (!finishJob(job) || !stillMaking()) {
+      notifyAfterClose("폴더를 만들지 못했어요", true);
+      return;
+    }
+    popup.message = { text: "폴더를 만들지 못했어요", error: true };
+    redrawPopup(dialog);
+    return;
+  }
+
+  const doneText = `'${name}' 폴더를 만들었어요`;
+  if (!finishJob(job) || !stillMaking()) {
+    notifyAfterClose(doneText);
+    return;
+  }
+  popup.mode = "view";
+  popup.draft = "";
+  popup.message = { text: doneText, error: false };
+  // 지금은 [하위 폴더 만들기]에, 다시 그려 새 타일이 생기면 그 타일에 포커스
+  popup.focusKey = "subcreate";
+  if (made?.id) popup.awaitFocus = `folder:${made.id}`;
+  redrawPopup(dialog);
 }
 
 // 상위 폴더 이름 (북마크바 같은 최상위 폴더도 찾아진다). 못 찾으면 "상위 폴더"
@@ -803,16 +996,34 @@ async function submitDelete(dialog, info) {
 // 팝업 머리말 공통: 폴더 아이콘 + 제목 · 부제목 · 닫기 버튼 (폴더 팝업과 만들기 팝업이 같이 쓴다)
 // extras: 부제목 아래에 붙일 요소들 (폴더 팝업의 편집 자리)
 // 제목은 textContent로만 넣는다 (innerHTML 금지)
-function dialogHeader(dialog, titleText, subtitleText, extras = []) {
+// tail: 제목 바로 오른쪽에 붙일 요소들 (폴더 팝업의 연필 버튼) · editing: 제목 대신 보일 요소 (이름 바꾸기 입력 칸)
+// editing이 있어도 제목 글자는 숨겨 둔 채 남긴다. 팝업 이름(aria-labelledby)이 이 글자를 가리킨다
+// 긴 이름은 말줄임(…)으로 줄여 연필과 닫기 버튼이 밀려나지 않게 한다
+function dialogHeader(dialog, titleText, subtitleText, extras = [], { tail = [], editing = null } = {}) {
   const header = document.createElement("div");
   header.className = "dialog__header";
   const headText = document.createElement("div");
+  headText.style.flex = "1";
+  headText.style.minWidth = "0";
   const title = document.createElement("div");
   title.className = "dialog__title";
+  title.style.minWidth = "0";
   const titleSpan = document.createElement("span");
   titleSpan.id = POPUP_TITLE_ID;
   titleSpan.textContent = titleText;
-  title.append(icon("folder", 20), titleSpan);
+  titleSpan.style.minWidth = "0";
+  titleSpan.style.overflow = "hidden";
+  titleSpan.style.textOverflow = "ellipsis";
+  titleSpan.style.whiteSpace = "nowrap";
+  const folderIcon = icon("folder", 20);
+  folderIcon.style.flexShrink = "0";
+  title.append(folderIcon, titleSpan);
+  if (editing) {
+    titleSpan.hidden = true;
+    title.appendChild(editing);
+  } else {
+    title.append(...tail);
+  }
   const subtitle = document.createElement("div");
   subtitle.className = "dialog__subtitle";
   subtitle.textContent = subtitleText;
@@ -824,6 +1035,7 @@ function dialogHeader(dialog, titleText, subtitleText, extras = []) {
   closeButton.dataset.focusKey = "close";
   closeButton.setAttribute("aria-label", "창 닫기");
   closeButton.appendChild(icon("close", 20));
+  closeButton.style.flexShrink = "0";
   closeButton.addEventListener("click", () => dialog.close());
   header.append(headText, closeButton);
   return header;
@@ -856,12 +1068,20 @@ function popupBody(dialog, info) {
   // 하위 폴더 타일은 내 폴더 줄과 같은 .folder 모양이다 (.bookmark를 쓰지 않는다). 누르면 같은 팝업에서 그 폴더로 들어간다
   if (info.subfolders.length > 0) {
     const folderTiles = info.subfolders.map((sub) => {
-      const tile = folderTile(sub, info.subfolderItems.get(sub.id) ?? []);
+      // 이 하위 폴더 안에 또 하위 폴더가 있으면 같은 표시(앞칸 폴더 모양, "폴더 N · M개")가 나온다
+      const tile = folderTile(sub, info.subfolderItems.get(sub.id) ?? [], foldersIn(latestTree, sub.id));
       tile.dataset.focusKey = `folder:${sub.id}`;
       // 바꾸는 중에는 다른 폴더로 가지 않는다
       tile.disabled = popup.busy;
       // 앱을 끌어 하위 폴더 위에 놓으면 그 폴더 맨 뒤로 옮긴다 (F17-02)
       if (dndOn && canDropInto(sub)) makeDropTarget(tile, sub.id, { name: sub.title || "이름 없는 폴더" });
+      // 폴더 우클릭 메뉴 (F03-09). 팝업 안에서 연 메뉴는 그 팝업 안에 붙인다 (F15-09와 같은 이유)
+      tile.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        // 바꾸는 중에는 다른 폴더로 가지 않으므로 메뉴도 열지 않는다 (타일이 꺼져 있다)
+        if (popup.busy) return;
+        showFolderMenu(sub, { x: event.clientX, y: event.clientY, container: dialog });
+      });
       return tile;
     });
     body.appendChild(gridOf(folderTiles));
@@ -938,13 +1158,22 @@ function getPopup(host) {
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
-  // Esc: 이름 바꾸기·삭제 확인 중이면 팝업은 닫지 않고 편집만 끝낸다. 바꾸는 중(busy)이면 그대로 둔다
+  // Esc: 이름 바꾸기·하위 폴더 만들기·삭제 확인 중이면 팝업은 닫지 않고 편집만 끝낸다. 바꾸는 중(busy)이면 그대로 둔다
   // 보기·만들기 중이면 지금처럼 닫힌다
-  dialog.addEventListener("cancel", (event) => {
-    if (popup.mode !== "rename" && popup.mode !== "delete") return;
+  // 크롬은 막은(preventDefault) cancel이 이어지면 어느 순간부터 cancel을 막을 수 없게 보내 팝업이 닫힌다(headless에서 세 번째 Esc).
+  // 그래서 편집 중의 Esc는 keydown에서 먼저 받아 막는다. 우클릭 메뉴(listenWhileOpen)와 같은 방식. 아래 cancel 처리는 그대로 둔다
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    if (popup.mode !== "rename" && popup.mode !== "delete" && popup.mode !== "subcreate") return;
     event.preventDefault();
     if (popup.busy) return;
-    // 이름 바꾸기에서 나오면 [이름 바꾸기], 삭제 확인에서 나오면 [폴더 삭제]에 포커스 (mode와 키 이름이 같다)
+    backToView(dialog, popup.mode);
+  });
+  dialog.addEventListener("cancel", (event) => {
+    if (popup.mode !== "rename" && popup.mode !== "delete" && popup.mode !== "subcreate") return;
+    event.preventDefault();
+    if (popup.busy) return;
+    // 이름 바꾸기에서 나오면 제목 옆 연필, 하위 폴더 만들기에서 나오면 [하위 폴더 만들기], 삭제 확인에서 나오면 [폴더 삭제]에 포커스 (mode와 키 이름이 같다)
     backToView(dialog, popup.mode);
   });
   dialog.addEventListener("close", () => {
@@ -987,8 +1216,29 @@ export function openFolderPopup(folderId) {
 // 동기 함수다. 부른 직후 메뉴가 화면에 있다. 이미 열려 있으면 이전 메뉴를 닫고 새로 연다
 export function showContextMenu(bookmark, { x, y, container } = {}) {
   if (!bookmark?.id || !bookmark.url) return;
+  if (!openMenu({ kind: "bookmark", bookmark, x, y, container, label: "북마크 메뉴" })) return;
+  buildMainPage();
+  mountMenu();
+  // 이 함수는 동기라서 메뉴를 먼저 그리고, 고정 상태는 읽은 뒤에 채운다
+  loadPinned(menu);
+}
+
+// 폴더 우클릭 메뉴 (F03-09). 내 폴더 줄의 폴더 타일과 팝업 안의 하위 폴더 타일에서 연다
+// foldersOnly: 팝업 머리말 [폴더로 이동]에서 부를 때 true. 메인 화면 없이 폴더 목록 화면만 연다 (F03-15)
+// 모양·키보드·닫기·자리 잡기는 앱 메뉴(showContextMenu)와 같은 코드를 쓴다
+function showFolderMenu(folder, { x, y, container, foldersOnly = false } = {}) {
+  if (!folder?.id) return;
+  if (!openMenu({ kind: "folder", folder, x, y, container, label: "폴더 메뉴", foldersOnly })) return;
+  if (foldersOnly) buildFoldersPage();
+  else buildMainPage();
+  mountMenu();
+}
+
+// 앱 메뉴와 폴더 메뉴가 같이 쓰는 앞부분: 이전 메뉴를 닫고, 메뉴 요소와 menu 상태를 만든다. 열지 않으면 false
+// 내용은 부르는 쪽이 채우고 mountMenu로 붙인다
+function openMenu({ kind, bookmark = null, folder = null, x, y, container, label, foldersOnly = false }) {
   // 닫히는 중인 창(닫힘 효과 0.32초 동안 문서에 남아 있다)에는 메뉴를 열지 않는다. 마우스는 pointer-events: none으로 막히지만 메뉴 키 등으로 불릴 수 있다
-  if (container instanceof HTMLDialogElement && !container.open) return;
+  if (container instanceof HTMLDialogElement && !container.open) return false;
   closeMenu();
 
   // 팝업은 showModal()이라 팝업 밖에 붙이면 어두운 배경 뒤에 깔린다 (F15-09). 붙일 곳은 부르는 쪽이 container로 넘긴다
@@ -1001,7 +1251,7 @@ export function showContextMenu(bookmark, { x, y, container } = {}) {
   const el = document.createElement("div");
   el.className = "context-menu";
   el.setAttribute("role", "menu");
-  el.setAttribute("aria-label", "북마크 메뉴");
+  el.setAttribute("aria-label", label);
   el.style.position = "fixed";
   el.style.zIndex = "60";
   el.style.minWidth = "calc(var(--space-10) * 5)";
@@ -1015,26 +1265,35 @@ export function showContextMenu(bookmark, { x, y, container } = {}) {
   // 메뉴 위에서의 우클릭은 브라우저 기본 메뉴를 띄우지 않는다
   el.addEventListener("contextmenu", (event) => event.preventDefault());
 
+  const active = document.activeElement;
   menu = {
     el,
+    kind,
     bookmark,
+    folder,
     container: host,
     page: "main",
+    foldersOnly,
     x,
     y,
     busy: false,
-    returnFocus: document.activeElement,
-    returnKey: popupTileKey(document.activeElement),
+    returnFocus: active,
+    // 앱 메뉴는 지금처럼 팝업의 앱 타일만, 폴더 메뉴는 팝업 안의 하위 폴더 타일·머리말 버튼도 기억한다
+    returnKey: kind === "folder" ? popupFocusKey(active) : popupTileKey(active),
     cleanup: null,
     pinned: null,
   };
-  buildMainPage();
-  host.appendChild(el);
+  return true;
+}
+
+// openMenu로 만든 메뉴를 붙이고, 자리를 잡고, 닫기·키보드 이벤트를 달고, 포커스를 준다
+// 폴더 목록 화면만 연 메뉴(foldersOnly)는 지금 폴더가 아닌 첫 폴더에, 아니면 첫 항목에 포커스
+function mountMenu() {
+  menu.container.appendChild(menu.el);
   placeMenu();
-  menu.cleanup = listenWhileOpen(host);
-  focusMenuItem(0);
-  // 이 함수는 동기라서 메뉴를 먼저 그리고, 고정 상태는 읽은 뒤에 채운다
-  loadPinned(menu);
+  menu.cleanup = listenWhileOpen(menu.container);
+  if (menu.page === "folders") focusFirstFolder();
+  else focusMenuItem(0);
 }
 
 // 메뉴를 닫는다. restoreFocus면 열 때 포커스가 있던 곳으로 돌려준다 (아직 문서에 붙어 있을 때만)
@@ -1057,6 +1316,13 @@ function closeMenu({ restoreFocus = false } = {}) {
   const tile = dialog.querySelector(`[data-focus-key="${CSS.escape(closing.returnKey)}"]`);
   const next = tile ?? dialog.querySelector('[data-focus-key="close"]');
   next?.focus({ preventScroll: true });
+}
+
+// 요소가 우리 폴더 팝업(#dialog-folder) 안에 있고 data-focus-key가 있으면 그 키, 아니면 null (폴더 메뉴가 쓴다)
+function popupFocusKey(element) {
+  if (!(element instanceof HTMLElement)) return null;
+  if (!element.closest(`#${POPUP_ID}`)) return null;
+  return element.closest("[data-focus-key]")?.dataset.focusKey ?? null;
 }
 
 // 요소가 우리 폴더 팝업(#dialog-folder) 안의 앱 타일이면 그 data-focus-key, 아니면 null
@@ -1089,8 +1355,8 @@ function listenWhileOpen(host) {
       // keydown을 막아야 팝업(<dialog>)의 Esc 닫기가 일어나지 않는다. Esc 한 번은 메뉴만, 두 번째 Esc가 팝업을 닫는다
       event.preventDefault();
       event.stopPropagation();
-      if (menu.page === "folders") {
-        // 폴더 목록 화면에서는 닫지 않고 메인 화면으로 돌아간다
+      if (menu.page === "folders" && !menu.foldersOnly) {
+        // 폴더 목록 화면에서는 닫지 않고 메인 화면으로 돌아간다 (머리말 [폴더로 이동]으로 연 메뉴는 메인 화면이 없어 닫는다)
         showMainPage("move");
       } else {
         closeMenu({ restoreFocus: true });
@@ -1225,15 +1491,64 @@ function menuMessage(text) {
   placeMenu();
 }
 
-// 메인 화면: 메뉴 내용을 비우고 항목을 순서대로 채운다
+// 메인 화면: 메뉴 내용을 비우고 항목을 순서대로 채운다. 폴더 메뉴는 buildFolderMainPage
 function buildMainPage() {
   menu.page = "main";
+  if (menu.kind === "folder") {
+    buildFolderMainPage();
+    return;
+  }
   menu.el.replaceChildren(menuItem("새 탭에서 열기", openInNewTab), pinItem());
   // F15-02 폴더로 이동. 관리자가 정한 북마크(F15-10)이거나 아직 tree가 없으면 그리지 않는다
   if (canChange(menu.bookmark) && latestTree) menu.el.appendChild(moveItem());
   // F15-06 삭제: 맨 아래에 구분선으로 떼어 붉은 글자로 둔다. 관리자가 정한 북마크(F15-10)면 그리지 않는다
   // 지우기에는 tree가 필요 없으므로 latestTree가 없어도 붙인다
   if (canChange(menu.bookmark)) menu.el.append(menuSeparator(), deleteItem());
+}
+
+// 폴더 메뉴의 메인 화면: 열기 / 이름 바꾸기 / 폴더로 이동 / 구분선 / 폴더 삭제 (F03-09)
+// 관리자가 정한 폴더와 고르지 않은 쪽 폴더는 "열기"만 (F03-14)
+function buildFolderMainPage() {
+  const folder = menu.folder;
+  const open = menuItem("열기", () => {
+    closeMenu();
+    openFolderPopup(folder.id);
+  });
+  open.dataset.menuItem = "open";
+  menu.el.replaceChildren(open);
+  if (!canDropInto(folder)) return;
+
+  const rename = menuItem("이름 바꾸기", () => openFolderPopupIn(folder.id, "rename"));
+  rename.dataset.menuItem = "rename";
+  menu.el.appendChild(rename);
+  // 목록을 만들 tree가 아직 없으면 그리지 않는다 (앱 메뉴와 같음)
+  if (latestTree) menu.el.appendChild(moveItem());
+  const remove = menuItem("폴더 삭제", () => openFolderPopupIn(folder.id, "delete"));
+  remove.dataset.menuItem = "delete";
+  dangerStyle(remove);
+  menu.el.append(menuSeparator(), remove);
+}
+
+// 메뉴의 "이름 바꾸기"·"폴더 삭제": 그 폴더의 팝업을 열고 이름 바꾸기 모드 / 삭제 확인 모드로 바로 들어간다
+// 팝업 안의 renameForm·deleteConfirm을 그대로 쓴다. 삭제는 지금처럼 한 번 확인하고 되돌리기는 없다 (F03-06)
+function openFolderPopupIn(folderId, mode) {
+  closeMenu();
+  openFolderPopup(folderId);
+  const dialog = document.getElementById(POPUP_ID);
+  // 폴더를 찾지 못해 팝업이 열리지 않았으면 그대로 둔다
+  if (!dialog?.open || openFolderId !== String(folderId)) return;
+  const info = findFolder(latestTree, folderId);
+  if (!info || !canEdit(info)) return;
+  // 이름 바꾸기는 제목 옆 연필과 같다: 제목 자리가 입력 칸이 되고 지금 이름이 전체 선택된다
+  if (mode === "rename") {
+    startRename(dialog, info);
+    return;
+  }
+  popup.mode = mode;
+  popup.message = null;
+  // 삭제 확인은 [취소]에 포커스를 둔다 (Enter를 잘못 눌러 지우지 않게)
+  popup.focusKey = "cancel";
+  redrawPopup(dialog);
 }
 
 // 메뉴 항목 사이의 구분선. menuItems()는 [role="menuitem"]만 고르므로 화살표 이동에 끼지 않는다
@@ -1252,10 +1567,15 @@ function menuSeparator() {
 function deleteItem() {
   const item = menuItem("삭제", removeIt);
   item.dataset.menuItem = "delete";
+  dangerStyle(item);
+  return item;
+}
+
+// 지우기 항목의 붉은 글자 (앱 메뉴의 "삭제"와 폴더 메뉴의 "폴더 삭제")
+function dangerStyle(item) {
   item.classList.add("context-menu__item--danger");
   // newtab.css에 붉은 글자 값이 아직 없다. 팀원 D가 --color-danger를 넣으면 그 색으로 바뀐다
   item.style.color = "var(--color-danger, var(--color-amber-text))";
-  return item;
 }
 
 // 메인 화면으로 돌아간다 (고정 상태는 menu.pinned를 그대로 쓴다). focusKey 항목에 포커스, 없으면 첫 항목
@@ -1327,22 +1647,46 @@ function currentParentId(bookmark) {
 function showFoldersPage() {
   buildFoldersPage();
   placeMenu();
+  focusFirstFolder();
+}
+
+// 폴더 목록 화면에서 지금 폴더가 아닌 첫 폴더에 포커스. 없으면 첫 항목
+function focusFirstFolder() {
   const first = menu.el.querySelector('[role="group"] [role="menuitem"]:not([aria-current]):not(:disabled)');
   if (first) first.focus({ preventScroll: true });
   else focusMenuItem(0);
 }
 
-// 폴더 목록 화면: 맨 위 돌아가기 + 옮길 폴더 목록
+// 폴더 목록 화면: 맨 위 돌아가기 + 옮길 폴더 목록. 폴더 메뉴는 buildFolderTargetsPage
 function buildFoldersPage() {
   menu.page = "folders";
+  if (menu.kind === "folder") {
+    buildFolderTargetsPage();
+    return;
+  }
 
+  const group = folderGroup();
+  const parentId = currentParentId(menu.bookmark);
+  for (const folder of destinationsOf(latestTree)) {
+    group.appendChild(targetItem(folder.title, folder.depth, folder.id === parentId, () => moveTo(folder)));
+  }
+
+  menu.el.replaceChildren(backItem(), group);
+}
+
+// 폴더 목록 화면 맨 위의 돌아가기 줄 "‹ 폴더로 이동". 누르면 메인 화면으로
+function backItem() {
   const back = menuItem("폴더로 이동", () => showMainPage("move"));
   back.setAttribute("aria-label", "메뉴로 돌아가기");
   // ui.js에 왼쪽 화살표가 없어 오른쪽 화살표(chevron)를 뒤집어 쓴다
   const arrow = icon("chevron", 16);
   arrow.style.transform = "rotate(180deg)";
   back.prepend(arrow);
+  return back;
+}
 
+// 옮길 폴더 목록을 담는 칸. 앱 목록과 폴더 목록이 같은 모양을 쓴다
+function folderGroup() {
   const group = document.createElement("div");
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", "옮길 폴더");
@@ -1351,23 +1695,148 @@ function buildFoldersPage() {
   group.style.display = "flex";
   group.style.flexDirection = "column";
   group.style.gap = "var(--space-1)";
+  return group;
+}
 
-  const parentId = currentParentId(menu.bookmark);
-  for (const folder of destinationsOf(latestTree)) {
-    // 폴더 이름은 menuItem이 textContent로 넣는다
-    const item = menuItem(folder.title, () => moveTo(folder));
-    item.style.paddingLeft = `calc(var(--space-3) + var(--space-4) * ${folder.depth})`;
-    if (folder.id === parentId) {
-      item.setAttribute("aria-current", "true");
-      const here = document.createElement("span");
-      here.style.color = "var(--color-text-muted)";
-      here.textContent = "지금 폴더";
-      item.append(icon("check", 14), here);
-    }
-    group.appendChild(item);
+// 목록의 한 줄: 깊이만큼 들여쓰고, 지금 폴더면 체크와 "지금 폴더"를 붙인다 (aria-current)
+function targetItem(title, depth, current, onSelect) {
+  // 폴더 이름은 menuItem이 textContent로 넣는다
+  const item = menuItem(title, onSelect);
+  item.style.paddingLeft = `calc(var(--space-3) + var(--space-4) * ${depth})`;
+  if (current) {
+    item.setAttribute("aria-current", "true");
+    const here = document.createElement("span");
+    here.style.color = "var(--color-text-muted)";
+    here.textContent = "지금 폴더";
+    item.append(icon("check", 14), here);
+  }
+  return item;
+}
+
+// 폴더 메뉴의 "폴더로 이동" 화면 (F03-10~12). 목록은 plan.js folderMoveTargets (자기·하위 폴더, 관리자·고르지 않은 쪽을 뺌)
+// 맨 위 돌아가기는 우클릭 메뉴에서 왔을 때만 둔다. 머리말 [폴더로 이동]으로 연 메뉴(foldersOnly)는 목록만
+function buildFolderTargetsPage() {
+  const group = folderGroup();
+  // 그사이 다시 그려졌을 수 있어 가장 최근 tree로 계산한다
+  const barId = latestTree?.roots?.bar?.id ?? null;
+  for (const target of folderMoveTargets(latestTree, menu.folder.id)) {
+    // 북마크바 줄은 "북마크바 (내 폴더 줄)": 하위 폴더를 내 폴더 줄로 꺼낼 수 있다는 걸 알게 한다
+    const title = target.id === barId ? `${target.title} (내 폴더 줄)` : target.title;
+    group.appendChild(targetItem(title, target.depth, target.current, () => moveFolderTo(target)));
+  }
+  if (menu.foldersOnly) menu.el.replaceChildren(group);
+  else menu.el.replaceChildren(backItem(), group);
+}
+
+// 폴더가 지금 들어 있는 상위 폴더 ID·자리·이름. 넘겨받은 folder가 오래됐을 수 있어 가장 최근 tree에서 먼저 찾는다
+function folderPlace(folder) {
+  const folders = Array.isArray(latestTree?.folders) ? latestTree.folders : [];
+  const found = folders.find((item) => item.id === String(folder.id)) ?? folder;
+  return { parentId: found.parentId, index: found.index, title: found.title || "이름 없는 폴더" };
+}
+
+// 한국어 조사: 마지막 글자에 받침이 있으면 withFinal, 없으면 withoutFinal. "으로/로"는 ㄹ 받침도 "로"
+// 한글이 아니면(영어·숫자 등) 받침 없는 쪽을 쓴다
+function josa(word, withFinal, withoutFinal) {
+  const text = String(word);
+  const code = text.charCodeAt(text.length - 1);
+  if (!(code >= 0xac00 && code <= 0xd7a3)) return withoutFinal;
+  const final = (code - 0xac00) % 28;
+  if (withFinal === "으로") return final !== 0 && final !== 8 ? withFinal : withoutFinal;
+  return final !== 0 ? withFinal : withoutFinal;
+}
+
+// 폴더 메뉴에서 목적지를 골랐을 때 (F03-10, F03-12)
+// 목적지 맨 뒤로 옮긴다. setPending을 부르지 않는다(우리 정리가 아님). 폴더 이동은 서비스 워커가 manualMoves에 적지 않는다(주소 없는 노드)
+// 옮긴 뒤 다시 그리라고 부르지 않는다. render.js가 크롬 알림을 받아 showFolders를 다시 부르면 줄·팝업·breadcrumb이 바뀐다
+async function moveFolderTo(target) {
+  const current = menu;
+  const ctx = current.container;
+  const before = folderPlace(current.folder);
+  // 지금 폴더를 고르면 옮기지 않는다 (F03-12, F15-05와 같음)
+  if (target.id === before.parentId) {
+    closeMenu({ restoreFocus: true });
+    notify(ctx, "이미 이 폴더에 있어요");
+    return;
   }
 
-  menu.el.replaceChildren(back, group);
+  current.busy = true;
+  let moved;
+  try {
+    // index를 넘기지 않아 그 폴더 맨 뒤로 옮긴다
+    moved = await moveBookmark(current.folder.id, target.id);
+  } catch (error) {
+    console.warn("폴더를 옮기지 못했어요", error);
+    if (menu !== current) return;
+    current.busy = false;
+    menuMessage("폴더를 옮기지 못했어요");
+    return;
+  }
+  // 그사이 폴더가 지워졌다 (N03은 null을 돌려준다)
+  if (!moved) {
+    if (menu !== current) return;
+    current.busy = false;
+    menuMessage("폴더를 찾지 못했어요");
+    return;
+  }
+  // 이미 옮겼으므로 메뉴가 그사이 닫혔어도 [되돌리기] 안내는 보여 준다
+  if (menu === current) {
+    current.busy = false;
+    closeMenu({ restoreFocus: true });
+  }
+  startFolderUndo({ id: String(current.folder.id), title: before.title, oldParentId: before.parentId, oldIndex: before.index }, target.title);
+}
+
+// 옮긴 뒤 6초 동안 "'자료구조'를 '공부'로 옮겼어요" + [되돌리기] (F03-10, F03-13)
+// 안내 위치는 삭제 안내와 같다: 열린 팝업이 있으면 그 안, 없으면 #toast
+// 옮기기 전 자리는 화면 메모리에만 둔다 (저장 항목에 쓰지 않는다). 6초 안에 또 옮기면 앞의 것은 되돌릴 수 없다
+function startFolderUndo(entry, targetTitle) {
+  if (folderMoved) clearTimeout(folderMoved.timer);
+  const saved = { ...entry, timer: null, undoing: false };
+  folderMoved = saved;
+  saved.timer = setTimeout(() => {
+    if (folderMoved === saved) folderMoved = null;
+  }, UNDO_MS);
+
+  const text = `'${saved.title}'${josa(saved.title, "을", "를")} '${targetTitle}'${josa(targetTitle, "으로", "로")} 옮겼어요`;
+  const options = { actionLabel: "되돌리기", onAction: () => undoFolderMove(saved), duration: UNDO_MS };
+  const openDialog = document.querySelector("dialog[open]");
+  if (openDialog) options.container = openDialog;
+  showToast(text, options);
+}
+
+// [되돌리기]를 눌렀을 때 (F03-13): 옮기기 전 상위 폴더의 원래 자리(index)로 되돌린다
+// 상위 폴더가 그사이 없어졌거나 폴더가 지워졌으면 옮기지 않고 "되돌리지 못했어요"
+async function undoFolderMove(entry) {
+  // 6초가 지났거나 그 뒤 또 옮겼으면 되돌리지 않는다. 두 번 눌러도 한 번만
+  if (folderMoved !== entry || entry.undoing) return;
+  entry.undoing = true;
+  clearTimeout(entry.timer);
+  folderMoved = null;
+
+  // 옛 상위 폴더가 가장 최근 tree에 없으면 옮기지 않는다 (크롬 move도 오류를 내지만 먼저 거른다)
+  const folders = Array.isArray(latestTree?.folders) ? latestTree.folders : [];
+  const roots = Object.values(latestTree?.roots ?? {}).filter(Boolean);
+  const parentAlive = folders.some((item) => item.id === entry.oldParentId) || roots.some((root) => root.id === entry.oldParentId);
+  if (!parentAlive) {
+    notifyAfterClose("되돌리지 못했어요", true);
+    return;
+  }
+
+  let moved;
+  try {
+    moved = await moveBookmark(entry.id, entry.oldParentId, entry.oldIndex);
+  } catch (error) {
+    console.warn("폴더를 되돌리지 못했어요", error);
+    notifyAfterClose("되돌리지 못했어요", true);
+    return;
+  }
+  if (!moved) {
+    // 폴더가 그사이 지워졌다
+    notifyAfterClose("되돌리지 못했어요", true);
+    return;
+  }
+  notifyAfterClose(`'${entry.title}'${josa(entry.title, "을", "를")} 원래 자리로 되돌렸어요`);
 }
 
 // 폴더를 골랐을 때 (F15-02, F15-05)

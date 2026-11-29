@@ -7,7 +7,7 @@ import { hasFavicon } from "./bookmarks.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// 아이콘 13종 — 선으로 그린 공통 아이콘의 path 데이터
+// 아이콘 14종 — 선으로 그린 공통 아이콘의 path 데이터
 // bookmark, check, chevron, clock, close, folder, grid, history, lock, plus, search, sparkles, user
 // 각 값은 <path d="..."> 한 개 이상을 그린다
 const ICON_PATHS = {
@@ -25,6 +25,7 @@ const ICON_PATHS = {
   ],
   history: ["M4 6v5h5", "M5.8 17.5A8.5 8.5 0 1 0 4 11", "M12 7.5V12l3 2"],
   lock: ["M5 12a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6Z", "M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"],
+  pencil: ["M4 20h4L18.5 9.5a2.12 2.12 0 0 0-4-4L4 16v4Z", "m13.5 6.5 4 4"],
   plus: ["M12 5v14", "M5 12h14"],
   search: ["M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z", "m16 16 4 4"],
   sparkles: [

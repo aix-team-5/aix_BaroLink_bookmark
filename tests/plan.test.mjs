@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getTargets, makePlan, suggestNewFolders, pickPinCandidates as pick } from "../extension/js/plan.js";
+import { getTargets, makePlan, suggestNewFolders, pickPinCandidates as pick, folderMoveTargets } from "../extension/js/plan.js";
 
 const categories = JSON.parse(readFileSync(new URL("../extension/data/categories.json", import.meta.url), "utf8"));
 const answerKey = JSON.parse(readFileSync(new URL("./answer-key-100.json", import.meta.url), "utf8"));
@@ -283,4 +283,82 @@ test("입력 객체를 그대로 담고, 입력을 바꾸지 않고, 같은 입�
   assert.equal(r[0], BMS[1]);
   assert.equal(JSON.stringify([BMS, TOP, s]), before);
   assert.deepEqual(ids(pick(BMS, TOP, s)), ids(r));
+});
+
+// ---- folderMoveTargets (F03-10·11, 폴더 우클릭 메뉴의 "폴더로 이동") ----
+// 북마크바(1) ─ 공부(10) ─ 자료구조(11) ─ 트리(12)
+//            │          └ 알고리즘(13)
+//            └ 취미(20)
+// 기타 북마크(2) ─ 보관(30)
+// 모바일(3) ─ 폰(40)
+// 회사(90, 관리자) ─ 공지(91) · 두 번째 기타(80, 고르지 않은 쪽) ─ 옛 폴더(81)
+function moveTree() {
+  const f = (id, title, parentId, index, rootId, extra = {}) => ({
+    id, title, parentId, index, rootId, rootType: { 1: "bar", 2: "other", 3: "mobile", 90: "managed", 80: "other" }[rootId], rootChosen: true, ...extra,
+  });
+  return {
+    roots: { bar: { id: "1", title: "북마크바" }, other: { id: "2", title: "기타 북마크" }, mobile: { id: "3", title: "모바일 북마크" } },
+    bookmarks: [],
+    // 일부러 순서를 섞어 둔다 (index로 정렬하는지 본다)
+    folders: [
+      f("20", "취미", "1", 1, "1"),
+      f("13", "알고리즘", "10", 1, "1"),
+      f("10", "공부", "1", 0, "1"),
+      f("12", "트리", "11", 0, "1"),
+      f("11", "자료구조", "10", 0, "1"),
+      f("30", "보관", "2", 0, "2"),
+      f("40", "폰", "3", 0, "3"),
+      f("91", "공지", "90", 0, "90"),
+      f("81", "옛 폴더", "80", 0, "80", { rootChosen: false }),
+    ],
+  };
+}
+const brief = (r) => r.map((x) => `${"-".repeat(x.depth)}${x.title}${x.current ? "*" : ""}`);
+
+test("folderMoveTargets: 자기와 그 안의 하위 폴더를 모두 뺀다", () => {
+  const r = folderMoveTargets(moveTree(), "10");
+  const ids = r.map((x) => x.id);
+  for (const gone of ["10", "11", "12", "13"]) assert.ok(!ids.includes(gone), gone);
+  assert.deepEqual(brief(r), ["북마크바*", "-취미", "기타 북마크", "-보관", "모바일 북마크", "-폰"]);
+});
+
+test("folderMoveTargets: 깊이·순서는 북마크바 → 기타 → 모바일, index 순 깊이 우선", () => {
+  assert.deepEqual(brief(folderMoveTargets(moveTree(), "20")), [
+    "북마크바*", "-공부", "--자료구조", "---트리", "--알고리즘", "기타 북마크", "-보관", "모바일 북마크", "-폰",
+  ]);
+  // 하위 폴더(트리)를 옮길 때: 부모(자료구조)가 지금 폴더
+  assert.deepEqual(brief(folderMoveTargets(moveTree(), "12")), [
+    "북마크바", "-공부", "--자료구조*", "--알고리즘", "-취미", "기타 북마크", "-보관", "모바일 북마크", "-폰",
+  ]);
+});
+
+test("folderMoveTargets: 관리자 폴더와 고르지 않은 쪽은 목적지에 없다", () => {
+  const ids = folderMoveTargets(moveTree(), "11").map((x) => x.id);
+  assert.ok(!ids.includes("90") && !ids.includes("91"));
+  assert.ok(!ids.includes("80") && !ids.includes("81"));
+});
+
+test("folderMoveTargets: current는 지금 부모 하나에만 true", () => {
+  const r = folderMoveTargets(moveTree(), "30");
+  assert.deepEqual(r.filter((x) => x.current).map((x) => x.id), ["2"]);
+  // 고르지 않은 쪽의 폴더는 부모가 목록에 없어 current가 없다. 고른 쪽으로는 옮길 수 있다
+  const lost = folderMoveTargets(moveTree(), "81");
+  assert.equal(lost.filter((x) => x.current).length, 0);
+  assert.ok(lost.some((x) => x.id === "1"));
+});
+
+test("folderMoveTargets: 없는 폴더·최상위 폴더·관리자 폴더·빈 입력이면 빈 배열", () => {
+  assert.deepEqual(folderMoveTargets(moveTree(), "999"), []);
+  assert.deepEqual(folderMoveTargets(moveTree(), "1"), []);
+  assert.deepEqual(folderMoveTargets(moveTree(), "91"), []);
+  assert.deepEqual(folderMoveTargets(moveTree(), null), []);
+  assert.deepEqual(folderMoveTargets(null, "10"), []);
+  assert.deepEqual(folderMoveTargets({}, "10"), []);
+});
+
+test("folderMoveTargets: ID는 숫자로 줘도 찾고, 입력을 바꾸지 않는다", () => {
+  const t = moveTree();
+  const before = JSON.stringify(t);
+  assert.deepEqual(folderMoveTargets(t, 12), folderMoveTargets(t, "12"));
+  assert.equal(JSON.stringify(t), before);
 });

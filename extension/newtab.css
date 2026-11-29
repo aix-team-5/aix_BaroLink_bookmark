@@ -28,7 +28,7 @@
    - .dialog__subtitle    : 팝업 부제목
    - .dialog__body        : 팝업 본문
    - .section-head        : 구역 제목 묶음 (.title, .desc)
-   - .folder / .folder__thumb / .folder__name / .folder__count : 폴더 타일 (folders.js)
+   - .folder / .folder__thumb / .folder__sub / .folder__name / .folder__count : 폴더 타일 (folders.js, .folder__sub는 미리보기의 하위 폴더 칸)
    - .bookmark / .bookmark__icon / .bookmark__name / .bookmark__url : 앱(북마크) 타일
    - .badge-count         : 숫자 뱃지 (예: 정리하기 · 3)
    - .icon / .icon--sm    : SVG 아이콘 크기
@@ -1273,6 +1273,25 @@ body.is-search-panel-tall #dock {
   color: var(--color-on-dark);
   font-weight: var(--weight-black);
   font-size: var(--font-sm);
+}
+
+/* 미리보기의 하위 폴더 칸 (folders.js folderTile). 크기·모서리·가운데 정렬은 위 .folder__thumb span 규칙을 그대로 받는다
+   글자 없이 폴더 아이콘(svg, stroke=currentColor)만 있어서 굵기·글자 크기 규칙은 영향이 없고, 색만 강조색(F18)을 따른다 */
+.folder__thumb .folder__sub {
+  /* 앱 아이콘 칸과 같은 크기로. 칸이 한 줄뿐이면(폴더 칸 + 앱 1개 이하) 줄 높이에 맞춰 늘어난 폴더 칸이 열 너비를 넓혀
+     미리보기 전체로 커지므로, 최소 너비를 0으로 두어 두 열이 같은 너비가 되게 한다 */
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+/* 폴더 아이콘은 22px이지만, 좁은 화면에서 칸이 작아지면(480px에서 약 17px) 칸 안에 들어오게 줄인다 */
+.folder__thumb .folder__sub .icon {
+  width: min(22px, 70%);
+  height: auto;
 }
 
 .folder__name {

@@ -194,6 +194,51 @@ export function pickPinCandidates(bookmarks, topSites, stored) {
   return picked;
 }
 
+// F03-10·11 (N41 보조): 앱 폴더를 옮겨 넣을 수 있는 폴더 목록. 출력: [{ id, title, depth, current }]
+// 순서는 folders.js의 앱 "폴더로 이동" 목록(destinationsOf)과 같다: 북마크바 → 기타 북마크 → 모바일 북마크,
+// 최상위 폴더(depth 0) 다음에 그 아래 폴더를 index 순으로 깊이 우선
+// 옮기는 폴더 자신과 그 안의 모든 하위 폴더는 뺀다 (자기 안으로 넣으면 크롬 move가 오류). 자신을 빼면 그 아래로 내려가지 않으므로 자손도 빠진다
+// 고르지 않은 쪽(rootChosen false)과 관리자 폴더(managed)는 목적지로 넣지 않는다 (앱 "폴더로 이동"과 같은 기준)
+// current: 지금 들어 있는 폴더(부모)면 true. 없는 폴더·관리자 폴더(크롬이 옮기지 못함)면 빈 배열. 입력 tree는 고치지 않는다
+export function folderMoveTargets(tree, folderId) {
+  const folders = Array.isArray(tree?.folders) ? tree.folders : [];
+  const id = String(folderId);
+  const moving = folders.find((f) => String(f.id) === id);
+  if (!moving || moving.rootType === "managed") return [];
+  const parentId = String(moving.parentId);
+
+  const byParent = new Map();
+  for (const f of folders) {
+    if (f.rootChosen === false || f.rootType === "managed") continue;
+    if (String(f.id) === id) continue;
+    const key = String(f.parentId);
+    if (!byParent.has(key)) byParent.set(key, []);
+    byParent.get(key).push(f);
+  }
+
+  const result = [];
+  const add = (node, depth) => {
+    const nodeId = String(node.id);
+    result.push({ id: nodeId, title: node.title || "이름 없는 폴더", depth, current: nodeId === parentId });
+  };
+  const walk = (key, depth) => {
+    // byParent의 배열은 여기서 만든 새 배열이라 정렬해도 입력이 바뀌지 않는다
+    const children = (byParent.get(key) ?? []).sort((a, b) => a.index - b.index);
+    for (const child of children) {
+      add(child, depth);
+      walk(String(child.id), depth + 1);
+    }
+  };
+  const roots = tree?.roots ?? {};
+  for (const key of ["bar", "other", "mobile"]) {
+    const root = roots[key];
+    if (!root) continue;
+    add(root, 0);
+    walk(String(root.id), 1);
+  }
+  return result;
+}
+
 // N37: 폴더 밖에 같은 카테고리가 3개 이상 모이면 새 폴더를 제안. 출력: [{ name, items }]
 // 명세 v19 F10-06: 우리가 만든 폴더(history의 createdFolderIds 중 남아 있는 것)와 합쳐 상한을 넘지 않게 제안한다
 export function suggestNewFolders(tree, stored, categories) {
