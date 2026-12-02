@@ -1,6 +1,9 @@
 // 분류표(categories.json)의 주소를 하나씩 북마크로 만든 샘플 세트를 만든다.
 // 쓰는 법: node .github/scripts/make-sites-sample.mjs
 // 만드는 파일: tests/sample-sites.html (크롬 "북마크 가져오기"용), tests/answer-key-sites.json (정답지, measure 형식)
+// 북마크를 "북마크바" 폴더로 감싸지 않는다. 감싸면 북마크가 이미 있는 프로필에 가져올 때 크롬이
+// "가져온 북마크" 안에 "북마크바" 하위 폴더를 만들고, 그 안은 사용자 폴더라 정리 대상에서 빠진다(F05-04).
+// 감싸지 않으면 빈 프로필이든 아니든 768개가 모두 "가져온 북마크" 바로 아래에 들어가 정리 대상이 된다.
 // 분류표를 고치면 다시 돌린다. 같은 분류표면 항상 같은 파일이 나온다(날짜·순서 고정).
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -33,7 +36,7 @@ const key = rows.map((r, i) => ({
   url: `https://${r.site}${PATHS[r.site] ?? "/"}`,
   answer: r.answer,
   uncertain: null,
-  location: "북마크바",
+  location: "가져온 북마크",
   target: true,
 }));
 
@@ -44,10 +47,7 @@ const html = [
   "<TITLE>Bookmarks</TITLE>",
   "<H1>Bookmarks</H1>",
   "<DL><p>",
-  `    <DT><H3 ADD_DATE="${BASE}" LAST_MODIFIED="${BASE}" PERSONAL_TOOLBAR_FOLDER="true">북마크바</H3>`,
-  "    <DL><p>",
-  ...key.map((k, i) => `        <DT><A HREF="${esc(k.url)}" ADD_DATE="${BASE + i * STEP}">${esc(k.title)}</A>`),
-  "    </DL><p>",
+  ...key.map((k, i) => `    <DT><A HREF="${esc(k.url)}" ADD_DATE="${BASE + i * STEP}">${esc(k.title)}</A>`),
   "</DL><p>",
   "",
 ].join("\n");
