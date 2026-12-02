@@ -789,8 +789,9 @@ await (async () => {
     T.expect("주소 끝 단계: 학교, step suffix", r?.category === "학교" && r?.step === "suffix", r);
     r = cl("2026 하반기 신입 채용", "https://careers.example.com/");
     T.expect("제목 키워드 단계: 취업, step keyword, needsCheck true", r?.category === "취업" && r?.step === "keyword" && r?.needsCheck === true, r);
-    r = cl("항공사 특가 경쟁 과열", "https://n.news.naver.com/a");
-    T.expect("분류하지 않는 사이트는 제목 키워드(특가)가 있어도 분류 안 됨", r?.category === null, r);
+    r = cl("공모전 특가 안내", "https://sites.google.com/view/example");
+    T.expect("분류하지 않는 사이트(noCategorySites)는 제목 키워드(특가)가 있어도 분류 안 됨", r?.category === null, r);
+    T.expect("뉴스 기사는 v3에서 뉴스·지식", cl("항공사 특가 경쟁 과열", "https://n.news.naver.com/a")?.category === "뉴스·지식", cl("항공사 특가 경쟁 과열", "https://n.news.naver.com/a"));
     r = cl("꼭 가야 할 인기 맛집", "https://example.com/");
     T.expect("F05-08 어느 단계에도 맞지 않으면 category null", r?.category === null, r);
     // 경계와 예외
