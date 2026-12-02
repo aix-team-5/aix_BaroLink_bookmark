@@ -176,6 +176,8 @@
   --motion-dialog: 320ms;                   /* 창과 어두운 배경이 나타나고 사라지는 시간 */
   --ease-dialog: cubic-bezier(.2, .8, .2, 1); /* 창의 위치·크기 곡선. 끝에서 부드럽게 멈춘다 */
   --motion-dock: 150ms;                     /* 낮은 창에서 검색 패널이 길어질 때 독이 숨고 나타나는 시간 (F14) */
+  --motion-absorb: 200ms;                   /* 앱·폴더를 폴더에 놓을 때 빨려 들어가는 시간 (F17-01, dnd.js의 ABSORB_MS와 같다) */
+  --motion-drop-in: 400ms;                  /* 새 폴더가 떨어지며 나타나는 시간 (folders.js) */
 
   color-scheme: light;
   font-family: var(--font-system);
@@ -1481,28 +1483,32 @@ body.is-search-panel-tall #dock {
   background: rgba(255, 255, 255, 0.7);
 }
 
-/* 점 6개 손잡이 (F17-01). 마우스를 올렸을 때만 보인다. 그림 파일 없이 점 6개를 배경으로 그린다 */
+/* 끌기 손잡이 (F17-01): 앱 칸 왼쪽, 아이콘 높이 가운데의 세로 점 3개(3행 1열). 끌 수 있다는 것을 알 수 있게 늘 보이고, 이것을 잡아야 끌린다
+   그림 파일 없이 점을 배경으로 그린다. 마우스를 올리면 진해진다. 오른쪽 위는 "새로" 표시 자리라 비워 둔다 */
 .dnd-handle {
   position: absolute;
-  top: var(--space-1);
-  left: var(--space-1);
+  top: calc(var(--space-2) + 16px); /* 56px 아이콘의 세로 가운데 (24px 손잡이) */
+  left: 2px;
   z-index: 2;
-  width: 16px;
-  height: 22px;
-  border-radius: var(--radius-sm);
+  width: 12px;
+  height: 24px;
+  border-radius: var(--radius-full);
   background-color: var(--color-surface-strong);
-  background-image: radial-gradient(circle, var(--color-text-muted) 1.5px, transparent 1.6px);
-  background-size: 8px 7px;
-  background-position: 0 1px;
+  background-image: radial-gradient(circle, var(--color-text-faint) 1.6px, transparent 1.8px);
+  background-size: 12px 7px;
+  background-repeat: repeat-y;
+  background-position: center 1.5px;
   box-shadow: var(--shadow-sm);
   cursor: grab;
-  opacity: 0;
+  opacity: 0.8;
   transition: opacity 0.15s ease;
 }
 
 .dnd-item:hover .dnd-handle,
-.dnd-item:focus-within .dnd-handle {
+.dnd-item:focus-within .dnd-handle,
+.dnd-handle:hover {
   opacity: 1;
+  background-image: radial-gradient(circle, var(--color-primary-text) 1.6px, transparent 1.8px);
 }
 
 .dnd-handle:active {
@@ -1638,6 +1644,166 @@ body.is-search-panel-tall #dock {
 }
 
 /* 폴더 팝업 아래의 끌기 안내 줄 (시안: "놓으면 크롬 북마크의 순서도 같이 바뀌어요…"). folders.js가 붙여 쓴다 */
+/* 앱을 폴더에 놓을 때 (dnd.js playAbsorb): 놓은 자리(마우스)에서 앱 아이콘이 폴더 가운데로 빨려 들어간다 (시안)
+   아이콘은 끌던 칸의 것을 복사해 원래 색·파비콘을 그대로 쓴다. 이 요소는 색을 따로 칠하지 않는다
+   left·top은 마우스 위치, --absorb-x·--absorb-y는 거기서 폴더 가운데까지의 거리(dnd.js가 넣음) */
+.dnd-absorb {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  pointer-events: none;
+  animation: dnd-absorb var(--motion-absorb) cubic-bezier(.55, 0, .9, .45) forwards;
+}
+
+.dnd-absorb > .app-icon {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 폴더를 다른 폴더에 넣을 때: 끌던 폴더의 미리보기(앱 색 칸)를 작게 복사해 빨려 들어가게 한다 */
+.dnd-absorb--folder {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+}
+
+.dnd-absorb--folder > .folder__thumb {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  padding: 5px;
+  gap: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 작은 칸이라 글자는 숨기고 색 칸만 보인다 (appIcon이 글자 크기를 인라인으로 넣어 !important로 덮는다) */
+.dnd-absorb--folder > .folder__thumb > * {
+  font-size: 0 !important;
+  border-radius: 4px;
+}
+
+.dnd-absorb--folder > .folder__thumb .icon {
+  display: none;
+}
+
+/* 폴더 타일을 감싼 칸 (folders.js folderCell). 폴더를 끌 수 있게 하고, 앞·뒤에 놓을 때 막대를 붙이는 자리다 */
+.folder-cell {
+  position: relative;
+  min-width: 0;
+}
+
+/* 감싼 칸 안에서도 폴더 타일이 칸 너비를 다 쓰게 한다. 없으면 버튼이 내용 크기로 줄어 빈 폴더의 미리보기가 작은 동그라미가 된다 */
+.folder-cell > .folder {
+  width: 100%;
+}
+
+/* 폴더를 끄는 중: 원래 자리를 흐리게 (앱 끌기 .dnd-source와 같은 모양을 쓴다) */
+.dnd-folder {
+  cursor: grab;
+}
+
+.dnd-folder:active {
+  cursor: grabbing;
+}
+
+/* 폴더 앞·뒤에 놓을 자리: 미리보기 높이만큼의 세로 막대 (시안) */
+.folder-cell.dnd-insert-before::before,
+.folder-cell.dnd-insert-after::before {
+  top: 4%;
+  bottom: auto;
+  height: 62%;
+}
+
+/* 새 폴더가 물방울처럼 떨어지며 나타난다 (folders.js가 새로 생긴 폴더에만 붙인다. 여러 개면 --drop-delay로 차례대로) */
+.folder-drop-in {
+  animation: folder-drop-in var(--motion-drop-in) cubic-bezier(.2, .8, .25, 1.15) both;
+  animation-delay: var(--drop-delay, 0ms);
+  transform-origin: center top;
+}
+
+@keyframes folder-drop-in {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(-36px) scale(0.18, 0.34);
+  }
+  44% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(8px) scale(1.08, 0.88);
+  }
+  64% {
+    transform: translateY(-5px) scale(0.94, 1.06);
+  }
+  82% {
+    transform: translateY(2px) scale(1.03, 0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dnd-absorb {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(0, 0) scale(1);
+  }
+  38% {
+    opacity: 1;
+    border-radius: 50%;
+    transform: translate(0, 0) scale(0.94, 1.02);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(1px);
+    transform: translate(var(--absorb-x, 0px), var(--absorb-y, 0px)) scale(0.18);
+  }
+}
+
+/* 받는 폴더의 미리보기가 말랑하게 한 번 튄다. 테두리·바탕은 끌기 표시(.dnd-over)의 색을 그대로 쓴다 */
+.dnd-receive {
+  animation: dnd-receive var(--motion-absorb) cubic-bezier(.2, .8, .25, 1.2);
+}
+
+@keyframes dnd-receive {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.03, 0.98);
+  }
+  68% {
+    transform: scale(0.99, 1.01);
+  }
+}
+
+/* 효과가 도는 동안 끌던 칸은 보이지 않게 둔다 (자리는 그대로라 칸이 밀리지 않는다) */
+.dnd-absorbed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 움직임 줄이기: dnd.js가 효과 요소를 만들지 않는다. 혹시 남아 있어도 움직이지 않게 한다 (F12-06) */
+@media (prefers-reduced-motion: reduce) {
+  .dnd-absorb {
+    display: none;
+  }
+  .dnd-receive,
+  .folder-drop-in {
+    animation: none;
+  }
+}
+
 .dnd-hint {
   margin-top: var(--space-6);
   padding: var(--space-3) var(--space-4);
