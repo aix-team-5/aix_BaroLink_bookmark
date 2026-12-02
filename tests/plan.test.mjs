@@ -375,3 +375,31 @@ test("folderMoveTargets: ID는 숫자로 줘도 찾고, 입력을 바꾸지 않�
   assert.deepEqual(folderMoveTargets(t, 12), folderMoveTargets(t, "12"));
   assert.equal(JSON.stringify(t), before);
 });
+
+// makePlan pin 경계. 카테고리마다 2개씩(개발 1·블로그·글 1·동영상 2·쇼핑 2·취업 2·금융 2·여행 2). 제목은 키워드에 걸리지 않게 "가"
+const PIN_URLS = [
+  "https://github.com/a", "https://velog.io/@a/1", "https://www.youtube.com/watch?v=1", "https://www.netflix.com/",
+  "https://www.coupang.com/", "https://www.musinsa.com/", "https://www.saramin.co.kr/", "https://www.jobkorea.co.kr/",
+  "https://toss.im/", "https://www.kbstar.com/", "https://www.koreanair.com/", "https://www.agoda.com/",
+];
+const pinInput = (urls) => urls.map((url, i) => ({ id: "p" + (i + 1), title: "가", url }));
+
+// sample-20이 v3에서 동영상 4 폴더 세트가 되어, noGroup은 이 가짜 입력으로 확인한다(12/2)
+test("makePlan: 10개 이상이어도 3개 이상 모인 카테고리가 없으면 pin noGroup (F05-09)", () => {
+  assert.deepEqual(makePlan(pinInput(PIN_URLS), categories), { type: "pin", reason: "noGroup" });
+});
+
+// sample-20이 v3에서 동영상 4 폴더 세트가 되어, pin 경계는 이 가짜 입력으로도 확인한다(12/2)
+test("makePlan: 정리 대상이 10개 미만이면 pin tooFew (F05-09)", () => {
+  assert.deepEqual(makePlan(pinInput(PIN_URLS.slice(0, 9)), categories), { type: "pin", reason: "tooFew" });
+});
+
+// noGroup 입력에서 개발 하나를 3개로 늘리면 폴더가 생기는지 본다(12/2, sample-20 대신 쓰는 가짜 입력)
+test("makePlan: 같은 카테고리가 3개가 되면 폴더가 생긴다 (F05-05 경계)", () => {
+  const urls = [...PIN_URLS.slice(0, 10), "https://stackoverflow.com/q/1", "https://www.acmicpc.net/"];
+  const plan = makePlan(pinInput(urls), categories);
+  assert.equal(plan.type, "folders");
+  assert.deepEqual(plan.folders.map((f) => f.name), ["개발"]);
+  assert.equal(plan.folders[0].items.length, 3);
+  assert.equal(plan.rest, 9);
+});
