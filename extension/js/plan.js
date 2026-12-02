@@ -270,7 +270,13 @@ export function suggestNewFolders(tree, stored, categories) {
 
   // ④ 같은 이름의 폴더가 이미 있는 카테고리는 제안하지 않는다
   // classify.js suggestForNew(N24)와 같은 기준: 관리자 폴더는 빼고 이름으로 찾는다. 기준이 다르면 추천도 제안도 못 받는 북마크가 생긴다
-  const taken = new Set(folders.filter((f) => f.rootType !== "managed").map((f) => f.title));
+  // 카테고리 이름 또는 옛 이름(aliases) 중 하나라도 같은 이름의 폴더가 있으면 그 카테고리는 제안하지 않는다
+  const titles = new Set(folders.filter((f) => f.rootType !== "managed").map((f) => f.title));
+  const taken = new Set(
+    categories.categories
+      .filter((c) => [c.name, ...(c.aliases ?? [])].some((name) => titles.has(name)))
+      .map((c) => c.name)
+  );
 
   // ⑤ 묶기와 정렬은 makePlan과 같은 규칙이다 (null·"기타" 제외, 3개 이상, 개수가 많은 순 → 분류표 순서)
   const groups = new Map();

@@ -102,6 +102,17 @@ test("suggestNewFolders: 같은 이름 폴더는 관리자 폴더만 빼고 찾�
   assert.deepEqual(short(suggestNewFolders(tree(bs(), unchosen), {}, categories)), [["동영상", 3]]);
 });
 
+test("suggestNewFolders: 옛 이름(aliases) \"영상\"·\"온라인 강의\" 폴더가 있으면 동영상을 제안하지 않는다 (N24와 같은 기준)", () => {
+  const bs = () => [...many("동영상", 4), ...many("개발", 3)];
+  // 그런 폴더가 없으면 지금처럼 제안한다
+  assert.deepEqual(short(suggestNewFolders(tree(bs()), {}, categories)), [["동영상", 4], ["개발", 3]]);
+  assert.deepEqual(short(suggestNewFolders(tree(bs(), [fd("v", "영상")]), {}, categories)), [["개발", 3]]);
+  assert.deepEqual(short(suggestNewFolders(tree(bs(), [fd("o", "온라인 강의")]), {}, categories)), [["개발", 3]]);
+  // 관리자 폴더 "영상"은 같은 이름으로 치지 않는다
+  const managed = [fd("m", "영상", "9", { rootType: "managed", rootId: "9" })];
+  assert.deepEqual(short(suggestNewFolders(tree(bs(), managed), {}, categories)), [["동영상", 4], ["개발", 3]]);
+});
+
 test("suggestNewFolders: 개수가 많은 순, 같으면 분류표 순서", () => {
   const t = tree([...many("쇼핑", 3), ...many("개발", 3), ...many("동영상", 4)]);
   assert.deepEqual(short(suggestNewFolders(t, {}, categories)), [["동영상", 4], ["개발", 3], ["쇼핑", 3]]);
