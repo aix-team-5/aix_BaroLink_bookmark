@@ -77,3 +77,20 @@ test("suggestForNew: 입력 순서를 지키고 입력을 바꾸지 않는다", 
   assert.deepEqual(result.map((r) => r.bookmarkId), ["3", "1"]);
   assert.equal(JSON.stringify(newBookmarks), before);
 });
+
+// ===== 분류표 주소 전체 샘플 (tests/sample-sites.html, .github/scripts/make-sites-sample.mjs가 만든다) =====
+const sitesKey = JSON.parse(readFileSync(new URL("./answer-key-sites.json", import.meta.url), "utf8"));
+
+test("sample-sites: 분류표의 모든 주소가 자기 카테고리로 간다", () => {
+  // 더 긴 주소가 이기는 규칙 때문에 어떤 주소가 다른 카테고리로 끌려가면 여기서 잡힌다
+  const { coverage, accuracy, wrong } = measure(sitesKey, sitesKey, categories);
+  assert.deepEqual(wrong.map((w) => `${w.url} → ${w.category} (정답 ${w.answer})`), []);
+  assert.equal(accuracy, 1);
+  assert.equal(coverage, (sitesKey.length - categories.noCategorySites.length) / sitesKey.length);
+});
+
+test("sample-sites: 분류표와 샘플이 맞다", () => {
+  const hosts = sitesKey.map((k) => new URL(k.url).hostname).sort();
+  const sites = [...categories.categories.flatMap((c) => c.sites), ...categories.noCategorySites].sort();
+  assert.deepEqual(hosts, sites, "분류표를 고쳤으면 node .github/scripts/make-sites-sample.mjs를 다시 돌린다");
+});
