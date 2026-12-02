@@ -8,9 +8,9 @@
 
 | 결과 | 개수 |
 |---|---|
-| 있음 | 695 |
+| 있음 | 694 |
 | 없음 | 0 |
-| 확인 필요 | 73 |
+| 확인 필요 | 74 |
 | 합계 | 768 |
 
 | 결과 | 카테고리 | 주소 | 상태코드·최종 주소·걸린 문구 | 처리 |
@@ -82,6 +82,7 @@
 | 확인 필요 | 금융 | `pay.naver.com` | 200 → https://nid.naver.com/nidlogin.login · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
 | 확인 필요 | 금융 | `nhqv.com` | 200 → https://www.nhsec.com/ · 다른 도메인 | 남김: NH투자증권이 nhsec.com으로 옮김. 새 주소를 금융에 더함 |
 | 확인 필요 | 금융 | `korbit.co.kr` | 200 → https://digitalx.miraeasset.com/ · 다른 도메인 | 남김: 코빗이 디지털엑스(digitalx.miraeasset.com)로 바뀜. miraeasset.com 하위라 금융 |
+| 확인 필요 | 여행 | `skyscanner.net` | 200 → https://www.skyscanner.co.kr/ · 다른 도메인 | 남김: 한국에서 열면 같은 서비스의 skyscanner.co.kr로 넘어간다(접속하는 나라에 따라 있음·확인 필요가 바뀜). curl은 봇 확인 화면 뒤 200 |
 | 확인 필요 | 여행 | `twayair.com` | 200 → https://www.trinityairways.com/ · 다른 도메인 | 남김: 티웨이항공이 트리니티항공(trinityairways.com)으로 바뀜. 새 주소를 여행에 더함 |
 | 확인 필요 | 여행 | `triple.guide` | 200 → https://nol.yanolja.com/ · 다른 도메인 | 남김: 트리플이 NOL(nol.yanolja.com)로 합쳐짐. yanolja.com 하위라 여행 |
 | 확인 필요 | 여행 | `travel.interpark.com` | 200 → https://nol.yanolja.com/ · 다른 도메인 | 남김: NOL(nol.yanolja.com)로 이동. yanolja.com 하위라 여행 |

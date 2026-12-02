@@ -80,12 +80,14 @@ async function get(url) {
       headers: { "User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml,*/*;q=0.8", "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8" },
     });
     let text = "";
+    let bodyFailed = false;
     try {
       text = await readHead(res);
     } catch {
-      // 본문을 읽다가 시간이 다 되어도 상태 코드는 쓸 수 있다
+      // 본문을 읽다가 시간이 다 되어도 상태 코드는 쓸 수 있다. 다만 빈 본문과 구별해, 본문 문구를 봐야 하는 응답은 확인 필요로 둔다
+      bodyFailed = true;
     }
-    return { status: res.status, finalUrl: res.url, text };
+    return { status: res.status, finalUrl: res.url, text, bodyFailed };
   } catch (e) {
     const cause = e.cause?.code ?? e.cause?.name ?? e.name;
     return { error: cause === "TimeoutError" || e.name === "TimeoutError" ? "시간 초과" : `연결 실패(${cause})` };
@@ -138,11 +140,13 @@ async function checkHost(host) {
       const phrase = r.status === 403 ? deadPhrase(r.text) : null;
       if (phrase) return { result: CHECK, detail: `${where} · "${phrase}"` };
       if (!sameSite(finalHost, host)) return { result: CHECK, detail: `${where} · 다른 도메인` };
+      if (r.status === 403 && r.bodyFailed) return { result: CHECK, detail: `${where} · 본문 읽기 실패` };
       return { result: EXISTS, detail: where };
     }
     const phrase = deadPhrase(r.text);
     if (phrase) return { result: CHECK, detail: `${where} · "${phrase}"` };
     if (!sameSite(finalHost, host)) return { result: CHECK, detail: `${where} · 다른 도메인` };
+    if (r.bodyFailed) return { result: CHECK, detail: `${where} · 본문 읽기 실패` };
     return { result: EXISTS, detail: where };
   }
   // 세 주소가 "모두" 404·410이었을 때만 없음. 5xx·연결 실패·시간 초과가 하나라도 섞이면 확인 필요
