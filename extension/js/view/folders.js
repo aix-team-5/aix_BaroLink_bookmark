@@ -10,7 +10,7 @@ import {
   renameFolder,
   restoreBookmark,
 } from "../bookmarks.js";
-import { makeDraggable, makeDropTarget, makeSortable } from "../dnd.js";
+import { makeDraggable, makeDropTarget, makeFolderDraggable, makeSortable } from "../dnd.js";
 import { folderMoveTargets } from "../plan.js";
 import { load, pin, restoreStored, snapshotStored, unpin } from "../store.js";
 import { appIcon, icon, showToast } from "../ui.js";
@@ -60,6 +60,8 @@ let folderMoved = null;
 let removed = null;
 // 앱을 끄는 동안 미룬 팝업 다시 그리기가 있는가 (F17-10). 끌기가 끝나면("dnd:end") 한 번 그린다
 let redrawAfterDrag = false;
+// 내 폴더 줄에 지난번에 그린 폴더 ID들. 처음 그리기 전에는 null (새 폴더가 떨어지며 나타나는 효과에 쓴다)
+let drawnTopIds = null;
 
 // F17-10: dnd.js는 끌기가 끝나면 document에 "dnd:end"를 보낸다. 끄는 동안 미룬 팝업 다시 그리기를 그때 한다
 // 팝업이 그사이 닫혔으면 그리지 않는다. Node에서 이 파일을 불러와도 오류가 나지 않게 document가 있을 때만 단다
@@ -202,6 +204,44 @@ function folderTile(folder, items, subfolders = []) {
   return button;
 }
 
+// 폴더 타일(button)을 감싸는 칸. 버튼 안에서는 크롬이 끌기를 시작하지 못하므로 감싼 칸을 끌 수 있게 한다
+// 옮길 수 있는 폴더(관리자·고르지 않은 쪽이 아님)만 끌 수 있다. 놓을 수 있는 곳은 plan.js folderMoveTargets(자기·하위 폴더 제외)와 같다
+// 다른 폴더 가운데에 놓으면 그 안으로(메뉴 "폴더로 이동"과 같은 안내·6초 되돌리기), 끝에 놓으면 그 앞·뒤로 순서를 바꾼다
+function folderCell(tile, folder) {
+  const cell = document.createElement("div");
+  cell.className = "folder-cell";
+  cell.appendChild(tile);
+  if (canDropInto(folder)) {
+    const allowed = folderMoveTargets(latestTree, folder.id).map((target) => target.id);
+    makeFolderDraggable(cell, folder, {
+      allowed,
+      onDropInto: (targetId, targetName) => dropFolderInto(folder, targetId, targetName),
+    });
+  }
+  return cell;
+}
+
+// 폴더를 끌어 다른 폴더 안에 놓았을 때 (F03-10과 같은 처리): 그 폴더 맨 뒤로 옮기고 6초 [되돌리기] 안내
+// 옮기기 전 자리는 가장 최근 tree에서 읽는다 (끌기를 시작한 뒤에 다시 그려졌을 수 있다)
+async function dropFolderInto(folder, targetId, targetName) {
+  const before = folderPlace(folder);
+  if (String(targetId) === String(before.parentId)) return;
+  let moved;
+  try {
+    moved = await moveBookmark(folder.id, targetId);
+  } catch (error) {
+    console.warn("폴더를 옮기지 못했어요", error);
+    notifyAfterClose("폴더를 옮기지 못했어요", true);
+    return;
+  }
+  // 그사이 폴더가 지워졌다 (N03은 null을 돌려준다)
+  if (!moved) {
+    notifyAfterClose("폴더를 찾지 못했어요", true);
+    return;
+  }
+  startFolderUndo({ id: String(folder.id), title: before.title, oldParentId: before.parentId, oldIndex: before.index }, targetName || "폴더");
+}
+
 // 내 폴더 줄 끝의 [새 폴더] 칸. 누르면 폴더 만들기 팝업을 연다 (F03-04)
 // 확정 시안에 폴더 만들기 버튼이 없어 추천안으로 만든다. PR에서 팀원 D 의견을 받는다
 // 폴더가 아니므로 data-folder-id와 개수(.folder__count)는 넣지 않는다
@@ -246,18 +286,33 @@ export function showFolders(tree) {
     }
 
     slot.replaceChildren();
+    // 새로 생긴 폴더(방금 만들었거나 밖으로 꺼낸 폴더)는 물방울처럼 떨어지며 나타난다. 처음 그릴 때는 모두 그냥 보인다
+    // 다시 그릴 때마다 칸을 새로 만들므로, 지난번에 그린 폴더 ID와 비교해 새 폴더에만 붙인다
+    const shownIds = new Set();
+    let dropOrder = 0;
     for (const folder of topFolders(tree)) {
       const tile = folderTile(folder, bookmarksIn(tree, folder.id), foldersIn(tree, folder.id));
       // 앱을 끌어 이 폴더 위에 놓으면 맨 뒤로 옮긴다 (F17-01). 지금 들어 있는 폴더인지는 dnd.js가 본다 (F17-05)
       // folderTile은 팝업 하위 폴더에도 쓰므로 놓는 쪽은 부르는 곳에서 붙인다. [새 폴더] 칸에는 붙이지 않는다
-      if (canDropInto(folder)) makeDropTarget(tile, folder.id, { name: folder.title || "이름 없는 폴더" });
+      // 상위 폴더와 index를 넘기면 폴더를 끌어 이 폴더 앞·뒤에 놓아 순서를 바꿀 수 있다
+      if (canDropInto(folder)) {
+        makeDropTarget(tile, folder.id, { name: folder.title || "이름 없는 폴더", parentId: folder.parentId, index: folder.index });
+      }
       // 폴더 우클릭 메뉴 (F03-09). 줄에서 연 메뉴는 document.body에 붙인다
       tile.addEventListener("contextmenu", (event) => {
         event.preventDefault();
         showFolderMenu(folder, { x: event.clientX, y: event.clientY });
       });
-      slot.appendChild(tile);
+      const cell = folderCell(tile, folder);
+      shownIds.add(String(folder.id));
+      if (drawnTopIds !== null && !drawnTopIds.has(String(folder.id))) {
+        cell.classList.add("folder-drop-in");
+        cell.style.setProperty("--drop-delay", `${dropOrder * 90}ms`);
+        dropOrder += 1;
+      }
+      slot.appendChild(cell);
     }
+    drawnTopIds = shownIds;
     // 북마크바를 찾지 못하면 만들 곳이 없으므로 [새 폴더] 칸을 그리지 않는다
     if (tree?.roots?.bar) slot.appendChild(newFolderTile());
 
@@ -1074,7 +1129,10 @@ function popupBody(dialog, info) {
       // 바꾸는 중에는 다른 폴더로 가지 않는다
       tile.disabled = popup.busy;
       // 앱을 끌어 하위 폴더 위에 놓으면 그 폴더 맨 뒤로 옮긴다 (F17-02)
-      if (dndOn && canDropInto(sub)) makeDropTarget(tile, sub.id, { name: sub.title || "이름 없는 폴더" });
+      // 상위 폴더와 index를 넘기면 하위 폴더를 끌어 다른 하위 폴더 앞·뒤에 놓아 순서를 바꿀 수 있다
+      if (dndOn && canDropInto(sub)) {
+        makeDropTarget(tile, sub.id, { name: sub.title || "이름 없는 폴더", parentId: sub.parentId, index: sub.index });
+      }
       // 폴더 우클릭 메뉴 (F03-09). 팝업 안에서 연 메뉴는 그 팝업 안에 붙인다 (F15-09와 같은 이유)
       tile.addEventListener("contextmenu", (event) => {
         event.preventDefault();
@@ -1082,7 +1140,8 @@ function popupBody(dialog, info) {
         if (popup.busy) return;
         showFolderMenu(sub, { x: event.clientX, y: event.clientY, container: dialog });
       });
-      return tile;
+      // 끌어 옮기기가 꺼져 있으면(편집 중·바꾸는 중) 폴더도 끌 수 없게 감싸지 않는다
+      return dndOn ? folderCell(tile, sub) : tile;
     });
     body.appendChild(gridOf(folderTiles));
   }
@@ -1523,6 +1582,9 @@ function buildFolderMainPage() {
   menu.el.appendChild(rename);
   // 목록을 만들 tree가 아직 없으면 그리지 않는다 (앱 메뉴와 같음)
   if (latestTree) menu.el.appendChild(moveItem());
+  // 같은 상위 폴더 안에서 한 칸 앞·뒤로. 끌어서 순서 바꾸기를 키보드로도 할 수 있게 한다 (바로 앞·뒤 폴더가 있을 때만)
+  if (latestTree && siblingFolder(folder, -1)) menu.el.appendChild(reorderItem("앞으로 옮기기", "reorder-prev", -1));
+  if (latestTree && siblingFolder(folder, 1)) menu.el.appendChild(reorderItem("뒤로 옮기기", "reorder-next", 1));
   const remove = menuItem("폴더 삭제", () => openFolderPopupIn(folder.id, "delete"));
   remove.dataset.menuItem = "delete";
   dangerStyle(remove);
@@ -1785,6 +1847,59 @@ async function moveFolderTo(target) {
     closeMenu({ restoreFocus: true });
   }
   startFolderUndo({ id: String(current.folder.id), title: before.title, oldParentId: before.parentId, oldIndex: before.index }, target.title);
+}
+
+// 같은 상위 폴더 안에서 바로 앞(step -1)·뒤(step 1)의 폴더. 없으면 null (가장 최근 tree 기준)
+function siblingFolder(folder, step) {
+  const place = folderPlace(folder);
+  const siblings = foldersIn(latestTree, place.parentId);
+  const at = siblings.findIndex((item) => item.id === String(folder.id));
+  if (at < 0) return null;
+  return siblings[at + step] ?? null;
+}
+
+// 폴더 메뉴의 "앞으로 옮기기"·"뒤로 옮기기" 항목
+function reorderItem(label, key, step) {
+  const item = menuItem(label, () => reorderFolder(step));
+  item.dataset.menuItem = key;
+  return item;
+}
+
+// 폴더를 같은 상위 폴더 안에서 한 칸 앞·뒤로 옮긴다 (끌어서 앞·뒤에 놓기의 키보드 대안)
+// 끌기의 순서 바꾸기처럼 되돌리기는 없다. 키보드로 했을 때 결과를 알 수 있게 짧은 안내만 보인다
+// moveBookmark(N03)의 index는 '옮긴 뒤 위치'라 앞 폴더의 자리(앞으로)·뒤 폴더의 자리(뒤로)를 그대로 넘긴다
+async function reorderFolder(step) {
+  const current = menu;
+  const ctx = current.container;
+  const folder = current.folder;
+  const sibling = siblingFolder(folder, step);
+  if (!sibling) {
+    closeMenu({ restoreFocus: true });
+    return;
+  }
+  current.busy = true;
+  let moved;
+  try {
+    moved = await moveBookmark(folder.id, sibling.parentId, sibling.index);
+  } catch (error) {
+    console.warn("폴더를 옮기지 못했어요", error);
+    if (menu !== current) return;
+    current.busy = false;
+    menuMessage("폴더를 옮기지 못했어요");
+    return;
+  }
+  if (!moved) {
+    if (menu !== current) return;
+    current.busy = false;
+    menuMessage("폴더를 찾지 못했어요");
+    return;
+  }
+  if (menu === current) {
+    current.busy = false;
+    closeMenu({ restoreFocus: true });
+  }
+  const name = folderPlace(folder).title;
+  notify(ctx, `'${name}' 폴더를 ${step < 0 ? "앞으로" : "뒤로"} 옮겼어요`);
 }
 
 // 옮긴 뒤 6초 동안 "'자료구조'를 '공부'로 옮겼어요" + [되돌리기] (F03-10, F03-13)

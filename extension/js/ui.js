@@ -70,10 +70,18 @@ const faviconCache = new Map();
 
 function cachedHasFavicon(url) {
   if (faviconCache.has(url)) return faviconCache.get(url);
-  const promise = Promise.resolve(hasFavicon(url)).catch(() => null);
+  const promise = Promise.resolve(hasFavicon(url))
+    .catch(() => null)
+    .then((iconUrl) => {
+      faviconKnown.set(url, iconUrl);
+      return iconUrl;
+    });
   faviconCache.set(url, promise);
   return promise;
 }
+
+// 이미 확인이 끝난 주소 → 파비콘 주소(없으면 null). 다시 그릴 때 기다리지 않고 바로 파비콘을 넣는 데 쓴다
+const faviconKnown = new Map();
 
 // 파비콘을 쓸 최소 비율. 그림의 원래 크기가 보여 줄 크기의 이 비율보다 작으면(예: 16px짜리를 34px로 키워야 하면)
 // 흐리게 깨져 보이므로 그림을 쓰지 않고 첫 글자 타일을 그대로 둔다 (명세 N44)
@@ -180,28 +188,45 @@ export function appIcon(bookmark = {}, size = 56) {
   // 그림을 받지 못했거나(error) 너무 작으면 첫 글자 타일을 그대로 둔다
   if (typeof url === "string" && /^https?:/i.test(url)) {
     const inner = Math.round(size * 0.6); // 파비콘을 보여 줄 크기 (newtab.css .app-icon__img의 60%)
+    // 이 새 탭에서 이미 확인해 선명하다고 안 파비콘이면 기다리지 않고 바로 넣는다.
+    // 다시 그릴 때마다 첫 글자 타일이 잠깐 보였다가 파비콘으로 바뀌면 화면 전체가 깜빡인다
+    const knownUrl = faviconKnown.get(url);
+    if (knownUrl && iconSizeCache.has(knownUrl) && isIconSharp(iconSizeCache.get(knownUrl), inner)) {
+      showFavicon(tile, faviconImg(knownUrl, inner));
+      return tile;
+    }
     cachedHasFavicon(url).then((iconUrl) => {
       if (!iconUrl) return; // 파비콘이 없으면 첫 글자 그대로 둔다
       if (iconSizeCache.has(iconUrl) && !isIconSharp(iconSizeCache.get(iconUrl), inner)) return; // 이미 작다고 안 그림은 다시 받지 않는다
-      const img = document.createElement("img");
-      img.alt = "";
-      img.setAttribute("aria-hidden", "true");
-      img.className = "app-icon__img";
-      img.width = inner;
-      img.height = inner;
+      const img = faviconImg(iconUrl, inner);
       img.addEventListener("load", () => {
         if (!isIconSharp(measureIcon(iconUrl, img), inner)) return; // 작은 그림을 키우면 깨져 보이므로 첫 글자 타일 그대로
-        // 파비콘이 있으면 색 타일이 뒤에 비치지 않게 인라인 배경색을 지우고 중립 배경 클래스를 붙인다
-        tile.style.backgroundColor = "";
-        tile.classList.add("app-icon--favicon");
-        tile.textContent = "";
-        tile.appendChild(img);
+        showFavicon(tile, img);
       }, { once: true });
-      img.src = iconUrl;
     });
   }
 
   return tile;
+}
+
+// 앱 아이콘에 넣을 파비콘 <img>
+function faviconImg(iconUrl, inner) {
+  const img = document.createElement("img");
+  img.alt = "";
+  img.setAttribute("aria-hidden", "true");
+  img.className = "app-icon__img";
+  img.width = inner;
+  img.height = inner;
+  img.src = iconUrl;
+  return img;
+}
+
+// 첫 글자 타일을 파비콘 타일로 바꾼다. 색 타일이 뒤에 비치지 않게 인라인 배경색을 지우고 중립 배경 클래스를 붙인다
+function showFavicon(tile, img) {
+  tile.style.backgroundColor = "";
+  tile.classList.add("app-icon--favicon");
+  tile.textContent = "";
+  tile.appendChild(img);
 }
 
 // N45: 짧은 안내 문구를 #toast 칸에 띄우고 시간이 지나면 지운다. 한 번에 하나만 표시한다
