@@ -50,6 +50,7 @@ graph LR
 
 ```
 aix_BaroLink_bookmark/
+├── .github/scripts/          check.mjs: PR 자동 검사 (담당 A) · check-sites.mjs: 분류표 주소가 실제로 있는지 확인. 손으로 돌리고 CI에는 넣지 않음, 결과는 docs/category-site-check.md (담당 B)
 ├── extension/                 크롬에 "압축해제된 확장 프로그램"으로 로드하는 폴더 (코드만)
 │   ├── manifest.json          설정: 권한, 새 탭 바꾸기, 서비스 워커 등록           담당 A
 │   ├── background.js          서비스 워커: 새 북마크 · 직접 옮김 · 삭제 기록          담당 B
@@ -112,7 +113,7 @@ aix_BaroLink_bookmark/
 | `js/view/profile.js` | 내 정보 창(P3). 동기화 상태, 북마크 수·폴더 수, 마지막 정리 날짜, 프로필 사진·대체 이미지, 색상·배경·글꼴 고르기. 사진을 줄여 저장 | showProfile (N55) | store.js 경유 | B |
 | `js/search.js` | 웹 검색(위쪽 검색창. 주소면 이동, 아니면 기본 검색엔진)과 북마크 검색(모든 북마크 영역의 검색창. 제목·주소 부분 일치). 두 검색창은 연동하지 않음. **11/28 변경: 위쪽 검색창 하나에서 북마크를 먼저 보여 주고(검색창 아래 패널, 제목 일치 먼저), 모든 북마크의 검색창은 없앰** | searchBookmarks, isUrlLike, runWebSearch (N27–N29), rankBookmarkHits(명세 추가 제안) | search, tabs (C17, C18) | D |
 | `js/dnd.js` | 앱만 끈다. 모든 북마크 → 앱 폴더에 넣기, 폴더 팝업 안 순서 바꾸기·하위 폴더에 넣기. 크롬 기본 끌어 놓기로 만들고 놓을 곳을 표시 | makeDraggable, makeDropTarget, makeSortable (N36) | bookmarks.js 경유 | D (놓는 쪽 부르기는 C) |
-| `data/categories.json` | 카테고리 9개의 사이트 분류표, 주소 끝 규칙, 제목 키워드, 분류하지 않는 사이트. 내용의 기준은 `docs/category-definitions.md` 10번 | — | — | B |
+| `data/categories.json` | 카테고리 19개의 사이트 분류표, 주소 끝 규칙, 제목 키워드, 분류하지 않는 사이트. 내용의 기준은 `docs/category-definitions.md` 10번 | — | — | B |
 | `newtab.html` / `newtab.css` | 화면 뼈대와 모양. 스크립트는 모두 `.js` 파일에 두고 `addEventListener`로 연결 (MV3 제한). `newtab.css` 맨 위에 공통 값(색, 간격, 글자 크기, 둥글기)과 공통 모양(팝업 틀, 버튼, 목록 줄)을 둔다. 창 열기·닫기 효과(변수 `--motion-dialog`)도 공통 팝업 틀에 둔다 | — | — | D |
 
 ---
