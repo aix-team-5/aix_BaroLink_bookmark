@@ -8,10 +8,10 @@
 
 | 결과 | 개수 |
 |---|---|
-| 있음 | 694 |
+| 있음 | 695 |
 | 없음 | 0 |
-| 확인 필요 | 76 |
-| 합계 | 770 |
+| 확인 필요 | 73 |
+| 합계 | 768 |
 
 | 결과 | 카테고리 | 주소 | 상태코드·최종 주소·걸린 문구 | 처리 |
 |---|---|---|---|---|
@@ -44,7 +44,6 @@
 | 확인 필요 | 취업 | `exam.ybmnet.co.kr` | 200 → https://www.toeic.co.kr/ · 다른 도메인 | 남김: 같은 회사(YBM)의 toeic.co.kr로 이동. toeic.co.kr은 이미 취업 |
 | 확인 필요 | 취업 | `opic.or.kr` | 200 → https://www.opic.co.kr/ · 다른 도메인 | 남김: opic.co.kr로 옮김. 새 주소를 취업에 더함 |
 | 확인 필요 | 취업 | `ets.org` | https://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / https://www.ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / http://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) | 남김: 응답 헤더가 커서 Node가 못 읽음. curl로 200 |
-| 확인 필요 | 쇼핑 | `kream.co.kr` | https://kream.co.kr/ 시간 초과 / https://www.kream.co.kr/ 시간 초과 / http://kream.co.kr/ 시간 초과 | 남김: Node는 시간 초과, curl은 500(봇 차단으로 보임). KREAM은 운영 중인 리셀 쇼핑몰. 다음 확인 때 다시 본다 |
 | 확인 필요 | 쇼핑 | `brand.naver.com` | 200 → https://sell.smartstore.naver.com/ · 다른 도메인 | 남김: 첫 화면만 판매자 센터로 이동. 브랜드스토어는 brand.naver.com/이름 |
 | 확인 필요 | AI 도구 | `chat.openai.com` | 200 → https://chatgpt.com/ · 다른 도메인 | 남김: chatgpt.com의 옛 주소. chatgpt.com은 이미 AI 도구 |
 | 확인 필요 | AI 도구 | `sora.com` | 403 → https://sora.chatgpt.com/ · 다른 도메인 | 남김: sora.chatgpt.com으로 이동(chatgpt.com 하위라 AI 도구). 403은 봇 차단 |
@@ -83,13 +82,11 @@
 | 확인 필요 | 금융 | `pay.naver.com` | 200 → https://nid.naver.com/nidlogin.login · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
 | 확인 필요 | 금융 | `nhqv.com` | 200 → https://www.nhsec.com/ · 다른 도메인 | 남김: NH투자증권이 nhsec.com으로 옮김. 새 주소를 금융에 더함 |
 | 확인 필요 | 금융 | `korbit.co.kr` | 200 → https://digitalx.miraeasset.com/ · 다른 도메인 | 남김: 코빗이 디지털엑스(digitalx.miraeasset.com)로 바뀜. miraeasset.com 하위라 금융 |
-| 확인 필요 | 여행 | `skyscanner.net` | 200 → https://www.skyscanner.co.kr/ · 다른 도메인 | 남김: 접속한 나라(한국)의 skyscanner.co.kr로 이동. 같은 회사, skyscanner.co.kr은 이미 여행 |
 | 확인 필요 | 여행 | `twayair.com` | 200 → https://www.trinityairways.com/ · 다른 도메인 | 남김: 티웨이항공이 트리니티항공(trinityairways.com)으로 바뀜. 새 주소를 여행에 더함 |
 | 확인 필요 | 여행 | `triple.guide` | 200 → https://nol.yanolja.com/ · 다른 도메인 | 남김: 트리플이 NOL(nol.yanolja.com)로 합쳐짐. yanolja.com 하위라 여행 |
 | 확인 필요 | 여행 | `travel.interpark.com` | 200 → https://nol.yanolja.com/ · 다른 도메인 | 남김: NOL(nol.yanolja.com)로 이동. yanolja.com 하위라 여행 |
 | 확인 필요 | 음식·맛집 | `poing.co.kr` | 200 → https://m.poing.io/ · 다른 도메인 | 남김: poing.io로 옮김. 새 주소를 음식·맛집에 더함 |
 | 확인 필요 | 검색·포털 | `google.co.kr` | 200 → https://www.google.com/ · 다른 도메인 | 남김: google.com으로 이동. 같은 검색·포털 |
-| 확인 필요 | 검색·포털 | `yahoo.co.jp` | 500 → https://www.yahoo.co.jp/ | 남김: 일시적인 500. 다시 확인하니 200(Yahoo! JAPAN) |
 | 확인 필요 | 분류하지 않는 사이트 | `sites.google.com` | 200 → https://accounts.google.com/v3/signin/identifier · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
 
 <!-- 이 아래는 사람이 적는다. check-sites.mjs가 다시 써도 그대로 둔다 -->
@@ -98,7 +95,7 @@
 
 '없음'과 '확인 필요' 가운데 분류표에서 뺀 주소, 새로 더한 주소다. 뺀 주소는 위 표에 다시 나오지 않으므로 여기에 남긴다. (2026-12-02, 부록 후보 758개 기준)
 
-### 뺀 주소 (16개)
+### 뺀 주소 (18개)
 
 | 결과 | 카테고리 | 주소 | 뺀 이유 |
 |---|---|---|---|
@@ -118,6 +115,8 @@
 | 확인 필요 | 여행 | `goodchoice.kr` | 뺌: 503. 여기어때는 yeogi.com(이미 여행)으로 옮김 |
 | 확인 필요 | 금융 | `kbank.com` | 뺌: 미국 M&T 은행의 옛 주소였다(케이뱅크 아님). 케이뱅크 kbanknow.com을 더함 |
 | 확인 필요 | 동영상 | `tv.naver.com` | 뺌: "서비스 종료" 안내(네이버TV). 서비스가 끝난 주소는 남기지 않는다(12/2 결정) |
+| 확인 필요 | 쇼핑 | `kream.co.kr` | 뺌: Node는 시간 초과, curl은 500으로 확인할 때마다 열리지 않음. 확인이 안 되는 주소는 남기지 않는다(12/2 결정) |
+| 확인 필요 | 검색·포털 | `yahoo.co.jp` | 뺌: 확인할 때 500이 나와 결과가 흔들림. 한국 대학생 대상 분류표에 필요성이 낮아 뺌(12/2 결정) |
 
 ### 새로 더한 주소 (24개)
 

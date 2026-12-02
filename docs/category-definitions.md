@@ -587,7 +587,7 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 | 4 | 문서·협업 | 68 | — | — |
 | 5 | 개발 | 93 | — | 코딩, 알고리즘, 프로그래밍, 깃허브, 디버깅 |
 | 6 | 취업 | 50 | — | 채용, 인턴, 공고, 자소서, 면접, 자기소개서, 이력서, 입사지원, 공채, 취준, 대외활동, 공모전, 자격증, 토익, 토플 |
-| 7 | 쇼핑 | 54 | — | 구매, 할인, 특가, 최저가, 장바구니, 핫딜 |
+| 7 | 쇼핑 | 53 | — | 구매, 할인, 특가, 최저가, 장바구니, 핫딜 |
 | 8 | 커뮤니티 | 31 | — | — |
 | 9 | AI 도구 | 27 | — | — |
 | 10 | 논문·학술 | 23 | — | 논문, 학술지 |
@@ -599,9 +599,9 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 | 16 | 여행 | 34 | — | — |
 | 17 | 음식·맛집 | 18 | — | — |
 | 18 | 건강·운동 | 16 | — | — |
-| 19 | 검색·포털 | 13 | — | — |
+| 19 | 검색·포털 | 12 | — | — |
 
-합계 766개 주소. 분류하지 않는 사이트(10-6) 4개는 따로다.
+합계 764개 주소. 분류하지 않는 사이트(10-6) 4개는 따로다.
 
 1~8번(학교 ~ 커뮤니티)은 v2의 순서를 그대로 두고 영상·온라인 강의 자리에 동영상을 넣었다. 순서를 바꾸면 v2로 만든 폴더 계획의 동점 결과가 함께 바뀌기 때문이다. 9번부터는 v3에서 새로 만든 카테고리다. 대학생 북마크에 자주 나올 것(AI 도구, 논문·학술, SNS·소통)을 앞에, 검색·포털을 맨 끝에 두었다. 검색·포털은 다른 카테고리에 맞지 않는 포털 주소가 모이는 곳이라, 폴더 계획 동점에서 가장 나중에 고르는 것이 맞다. 이 순서로 5번의 예 "인턴 대비 알고리즘 강의"(동영상·개발·취업에 모두 맞음)는 2번째인 **동영상**이 된다.
 
@@ -702,9 +702,9 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 | `1365.go.kr` | 자원봉사 (12/2 결정) |
 | `vms.or.kr` | 사회복지자원봉사 (12/2 결정) |
 
-#### 10-2-7. 쇼핑 (54개)
+#### 10-2-7. 쇼핑 (53개)
 
-`coupang.com` · `11st.co.kr` · `gmarket.co.kr` · `auction.co.kr` · `ssg.com` · `lotteon.com` · `gsshop.com` · `kurly.com` · `musinsa.com` · `29cm.co.kr` · `wconcept.co.kr` · `zigzag.kr` · `a-bly.com` · `oliveyoung.co.kr` · `kream.co.kr` · `shopping.naver.com` · `smartstore.naver.com` · `brand.naver.com` · `danawa.com` · `daangn.com` · `bunjang.co.kr` · `joongna.com` · `aliexpress.com` · `temu.com` · `amazon.com` · `ebay.com` · `iherb.com` · `kyobobook.co.kr` · `yes24.com` · `aladin.co.kr` · `hmall.com` · `cjonstyle.com` · `lotteimall.com` · `homeplus.co.kr` · `costco.co.kr` · `daisomall.co.kr` · `ikea.com` · `10x10.co.kr` · `idus.com` · `brandi.co.kr` · `ssfshop.com` · `lfmall.co.kr` · `thehandsome.com` · `uniqlo.com` · `zara.com` · `hm.com` · `nike.com` · `adidas.co.kr` · `gift.kakao.com` · `store.kakao.com` · `enuri.com` · `shein.com` · `taobao.com` · `amazon.co.jp`
+`coupang.com` · `11st.co.kr` · `gmarket.co.kr` · `auction.co.kr` · `ssg.com` · `lotteon.com` · `gsshop.com` · `kurly.com` · `musinsa.com` · `29cm.co.kr` · `wconcept.co.kr` · `zigzag.kr` · `a-bly.com` · `oliveyoung.co.kr` · `shopping.naver.com` · `smartstore.naver.com` · `brand.naver.com` · `danawa.com` · `daangn.com` · `bunjang.co.kr` · `joongna.com` · `aliexpress.com` · `temu.com` · `amazon.com` · `ebay.com` · `iherb.com` · `kyobobook.co.kr` · `yes24.com` · `aladin.co.kr` · `hmall.com` · `cjonstyle.com` · `lotteimall.com` · `homeplus.co.kr` · `costco.co.kr` · `daisomall.co.kr` · `ikea.com` · `10x10.co.kr` · `idus.com` · `brandi.co.kr` · `ssfshop.com` · `lfmall.co.kr` · `thehandsome.com` · `uniqlo.com` · `zara.com` · `hm.com` · `nike.com` · `adidas.co.kr` · `gift.kakao.com` · `store.kakao.com` · `enuri.com` · `shein.com` · `taobao.com` · `amazon.co.jp`
 
 | 주소 | 비고 |
 |---|---|
@@ -835,9 +835,9 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 |---|---|
 | `nfa.kspo.or.kr` | 국민체력100 |
 
-#### 10-2-19. 검색·포털 (13개)
+#### 10-2-19. 검색·포털 (12개)
 
-`naver.com` · `daum.net` · `google.com` · `google.co.kr` · `nate.com` · `zum.com` · `yahoo.com` · `yahoo.co.jp` · `bing.com` · `duckduckgo.com` · `ecosia.org` · `baidu.com` · `yandex.com`
+`naver.com` · `daum.net` · `google.com` · `google.co.kr` · `nate.com` · `zum.com` · `yahoo.com` · `bing.com` · `duckduckgo.com` · `ecosia.org` · `baidu.com` · `yandex.com`
 
 | 주소 | 비고 |
 |---|---|
