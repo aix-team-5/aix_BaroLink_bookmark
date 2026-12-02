@@ -528,6 +528,7 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 5. 새 항목이 기존 항목의 하위 주소거나 상위 주소면(예: `google.com` 계열) 더 긴 쪽이 이긴다는 것을 생각하고 넣는다. 포털 하위 주소인데 어느 카테고리에도 넣기 어려우면 `noCategorySites`에 넣어 검색·포털로 끌려가지 않게 한다.
 6. 추가한 뒤 `node .github/scripts/check.mjs`(형태·중복), `node --test tests/*.test.mjs`(정답지), `node .github/scripts/check-sites.mjs`(주소가 실제로 있는지)를 돌린다. `check-sites.mjs`는 주소마다 DNS → 접속(404·410이면 없음, 401·403·405·429는 있음, 5xx·시간 초과는 확인 필요) → 본문의 "없는 페이지"·"도메인 판매" 문구와 최종 도메인을 보고 있음·없음·확인 필요를 가린다. '없음'은 빼고, '확인 필요'는 사람이 열어 보고 `docs/category-site-check.md`의 "처리" 칸에 남김·뺌과 이유를 적는다.
 7. 같은 서비스가 새 주소로 옮기면 새 주소를 같은 카테고리에 더하고, 옛 주소가 아직 열리면 옛 북마크를 위해 남긴다.
+8. 서비스가 끝난 주소는 넣지 않는다. 옛 북마크가 다른 카테고리로 가더라도 남기지 않는다(12/2 결정, 예: 네이버TV `tv.naver.com` → 검색·포털). 주소만 옮긴 서비스는 새 주소를 더하고, 옛 주소가 새 주소로 넘겨 주는 동안만 남긴다.
 
 ---
 
@@ -581,7 +582,7 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 | 순서 | 카테고리 | 분류표 주소 수 | 주소 끝 | 제목 키워드 |
 |---|---|---|---|---|
 | 1 | 학교 | 4 | `.ac.kr`, `.edu` | 학사, 수강신청, 수강 신청, 장학, 학과, 강의계획서, 수업계획서, 졸업요건, 휴학, 복학, 등록금 |
-| 2 | 동영상 | 64 | — | 강의, 강좌, 인강, 부트캠프 |
+| 2 | 동영상 | 63 | — | 강의, 강좌, 인강, 부트캠프 |
 | 3 | 블로그·글 | 16 | — | — |
 | 4 | 문서·협업 | 68 | — | — |
 | 5 | 개발 | 93 | — | 코딩, 알고리즘, 프로그래밍, 깃허브, 디버깅 |
@@ -600,7 +601,7 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 | 18 | 건강·운동 | 16 | — | — |
 | 19 | 검색·포털 | 13 | — | — |
 
-합계 767개 주소. 분류하지 않는 사이트(10-6) 4개는 따로다.
+합계 766개 주소. 분류하지 않는 사이트(10-6) 4개는 따로다.
 
 1~8번(학교 ~ 커뮤니티)은 v2의 순서를 그대로 두고 영상·온라인 강의 자리에 동영상을 넣었다. 순서를 바꾸면 v2로 만든 폴더 계획의 동점 결과가 함께 바뀌기 때문이다. 9번부터는 v3에서 새로 만든 카테고리다. 대학생 북마크에 자주 나올 것(AI 도구, 논문·학술, SNS·소통)을 앞에, 검색·포털을 맨 끝에 두었다. 검색·포털은 다른 카테고리에 맞지 않는 포털 주소가 모이는 곳이라, 폴더 계획 동점에서 가장 나중에 고르는 것이 맞다. 이 순서로 5번의 예 "인턴 대비 알고리즘 강의"(동영상·개발·취업에 모두 맞음)는 2번째인 **동영상**이 된다.
 
@@ -620,14 +621,13 @@ v3에서 대부분의 종류에 카테고리가 생겼다(뉴스·위키 → 뉴
 | `kosaf.go.kr` | 한국장학재단 (제안 #2) |
 | `classroom.google.com` | 구글 클래스룸. `google.com`(검색·포털)보다 긴 주소 |
 
-#### 10-2-2. 동영상 (64개)
+#### 10-2-2. 동영상 (63개)
 
-`youtube.com` · `youtu.be` · `tv.naver.com` · `chzzk.naver.com` · `sooplive.co.kr` · `afreecatv.com` · `twitch.tv` · `netflix.com` · `tving.com` · `wavve.com` · `watcha.com` · `coupangplay.com` · `disneyplus.com` · `laftel.net` · `vimeo.com` · `ted.com` · `tiktok.com` · `serieson.naver.com` · `primevideo.com` · `tv.apple.com` · `dailymotion.com` · `bilibili.com` · `nicovideo.jp` · `kick.com` · `pandalive.co.kr` · `inflearn.com` · `udemy.com` · `class101.net` · `fastcampus.co.kr` · `coursera.org` · `edx.org` · `kmooc.kr` · `kocw.net` · `nomadcoders.co` · `opentutorials.org` · `codeit.kr` · `elice.io` · `spartacodingclub.kr` · `boostcourse.org` · `edwith.org` · `khanacademy.org` · `codecademy.com` · `udacity.com` · `hackers.com` · `hackers.co.kr` · `siwonschool.com` · `eduwill.net` · `yanadoo.co.kr` · `megastudy.net` · `taling.me` · `skillshare.com` · `domestika.org` · `coloso.co.kr` · `classu.co.kr` · `masterclass.com` · `datacamp.com` · `pluralsight.com` · `futurelearn.com` · `edu.goorm.io` · `codestates.com` · `zerobase.co.kr` · `pagoda21.com` · `sooplive.com` · `spartaclub.kr`
+`youtube.com` · `youtu.be` · `chzzk.naver.com` · `sooplive.co.kr` · `afreecatv.com` · `twitch.tv` · `netflix.com` · `tving.com` · `wavve.com` · `watcha.com` · `coupangplay.com` · `disneyplus.com` · `laftel.net` · `vimeo.com` · `ted.com` · `tiktok.com` · `serieson.naver.com` · `primevideo.com` · `tv.apple.com` · `dailymotion.com` · `bilibili.com` · `nicovideo.jp` · `kick.com` · `pandalive.co.kr` · `inflearn.com` · `udemy.com` · `class101.net` · `fastcampus.co.kr` · `coursera.org` · `edx.org` · `kmooc.kr` · `kocw.net` · `nomadcoders.co` · `opentutorials.org` · `codeit.kr` · `elice.io` · `spartacodingclub.kr` · `boostcourse.org` · `edwith.org` · `khanacademy.org` · `codecademy.com` · `udacity.com` · `hackers.com` · `hackers.co.kr` · `siwonschool.com` · `eduwill.net` · `yanadoo.co.kr` · `megastudy.net` · `taling.me` · `skillshare.com` · `domestika.org` · `coloso.co.kr` · `classu.co.kr` · `masterclass.com` · `datacamp.com` · `pluralsight.com` · `futurelearn.com` · `edu.goorm.io` · `codestates.com` · `zerobase.co.kr` · `pagoda21.com` · `sooplive.com` · `spartaclub.kr`
 
 | 주소 | 비고 |
 |---|---|
 | `youtube.com` | YouTube Music·쇼츠·m.youtube.com 포함 |
-| `tv.naver.com` | 네이버TV. 서비스는 끝났지만 옛 북마크가 검색·포털로 가지 않게 남김 (12/2 결정, 정답지 33번) |
 | `coupangplay.com` | `coupang.com`(쇼핑)과 다른 주소 |
 | `ted.com` | 제안 #12 |
 | `tiktok.com` | 제안 #12 |

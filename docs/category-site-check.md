@@ -8,16 +8,15 @@
 
 | 결과 | 개수 |
 |---|---|
-| 있음 | 696 |
+| 있음 | 694 |
 | 없음 | 0 |
-| 확인 필요 | 75 |
-| 합계 | 771 |
+| 확인 필요 | 76 |
+| 합계 | 770 |
 
 | 결과 | 카테고리 | 주소 | 상태코드·최종 주소·걸린 문구 | 처리 |
 |---|---|---|---|---|
 | 확인 필요 | 학교 | `classroom.google.com` | 200 → https://accounts.google.com/v3/signin/identifier · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
 | 확인 필요 | 동영상 | `youtu.be` | 200 → https://www.youtube.com/ · 다른 도메인 | 남김: 유튜브 짧은 주소. 영상 주소는 youtube.com으로 열린다 |
-| 확인 필요 | 동영상 | `tv.naver.com` | 200 → https://tv.naver.com/ · "서비스 종료" | 남김: 네이버TV 서비스 종료 안내가 뜬다. 옛 북마크가 검색·포털로 가지 않게 남긴다 (정답지 33번, 12/2 결정) |
 | 확인 필요 | 동영상 | `sooplive.co.kr` | 200 → https://www.sooplive.com/ · 다른 도메인 | 남김: 같은 서비스(SOOP)가 sooplive.com으로 옮김. 새 주소를 동영상에 더함 |
 | 확인 필요 | 동영상 | `afreecatv.com` | 200 → https://www.sooplive.com/ · 다른 도메인 | 남김: SOOP의 옛 주소. 새 주소 sooplive.com을 동영상에 더함 |
 | 확인 필요 | 동영상 | `serieson.naver.com` | 200 → https://nid.naver.com/nidlogin.login · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
@@ -45,6 +44,7 @@
 | 확인 필요 | 취업 | `exam.ybmnet.co.kr` | 200 → https://www.toeic.co.kr/ · 다른 도메인 | 남김: 같은 회사(YBM)의 toeic.co.kr로 이동. toeic.co.kr은 이미 취업 |
 | 확인 필요 | 취업 | `opic.or.kr` | 200 → https://www.opic.co.kr/ · 다른 도메인 | 남김: opic.co.kr로 옮김. 새 주소를 취업에 더함 |
 | 확인 필요 | 취업 | `ets.org` | https://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / https://www.ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / http://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) | 남김: 응답 헤더가 커서 Node가 못 읽음. curl로 200 |
+| 확인 필요 | 쇼핑 | `kream.co.kr` | https://kream.co.kr/ 시간 초과 / https://www.kream.co.kr/ 시간 초과 / http://kream.co.kr/ 시간 초과 | 남김: Node는 시간 초과, curl은 500(봇 차단으로 보임). KREAM은 운영 중인 리셀 쇼핑몰. 다음 확인 때 다시 본다 |
 | 확인 필요 | 쇼핑 | `brand.naver.com` | 200 → https://sell.smartstore.naver.com/ · 다른 도메인 | 남김: 첫 화면만 판매자 센터로 이동. 브랜드스토어는 brand.naver.com/이름 |
 | 확인 필요 | AI 도구 | `chat.openai.com` | 200 → https://chatgpt.com/ · 다른 도메인 | 남김: chatgpt.com의 옛 주소. chatgpt.com은 이미 AI 도구 |
 | 확인 필요 | AI 도구 | `sora.com` | 403 → https://sora.chatgpt.com/ · 다른 도메인 | 남김: sora.chatgpt.com으로 이동(chatgpt.com 하위라 AI 도구). 403은 봇 차단 |
@@ -89,6 +89,7 @@
 | 확인 필요 | 여행 | `travel.interpark.com` | 200 → https://nol.yanolja.com/ · 다른 도메인 | 남김: NOL(nol.yanolja.com)로 이동. yanolja.com 하위라 여행 |
 | 확인 필요 | 음식·맛집 | `poing.co.kr` | 200 → https://m.poing.io/ · 다른 도메인 | 남김: poing.io로 옮김. 새 주소를 음식·맛집에 더함 |
 | 확인 필요 | 검색·포털 | `google.co.kr` | 200 → https://www.google.com/ · 다른 도메인 | 남김: google.com으로 이동. 같은 검색·포털 |
+| 확인 필요 | 검색·포털 | `yahoo.co.jp` | 500 → https://www.yahoo.co.jp/ | 남김: 일시적인 500. 다시 확인하니 200(Yahoo! JAPAN) |
 | 확인 필요 | 분류하지 않는 사이트 | `sites.google.com` | 200 → https://accounts.google.com/v3/signin/identifier · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
 
 <!-- 이 아래는 사람이 적는다. check-sites.mjs가 다시 써도 그대로 둔다 -->
@@ -97,7 +98,7 @@
 
 '없음'과 '확인 필요' 가운데 분류표에서 뺀 주소, 새로 더한 주소다. 뺀 주소는 위 표에 다시 나오지 않으므로 여기에 남긴다. (2026-12-02, 부록 후보 758개 기준)
 
-### 뺀 주소 (15개)
+### 뺀 주소 (16개)
 
 | 결과 | 카테고리 | 주소 | 뺀 이유 |
 |---|---|---|---|
@@ -116,6 +117,7 @@
 | 확인 필요 | 생활 | `minwon.go.kr` | 뺌: 접속 안 됨 (민원24는 정부24 gov.kr로 합쳐짐, gov.kr은 이미 생활) |
 | 확인 필요 | 여행 | `goodchoice.kr` | 뺌: 503. 여기어때는 yeogi.com(이미 여행)으로 옮김 |
 | 확인 필요 | 금융 | `kbank.com` | 뺌: 미국 M&T 은행의 옛 주소였다(케이뱅크 아님). 케이뱅크 kbanknow.com을 더함 |
+| 확인 필요 | 동영상 | `tv.naver.com` | 뺌: "서비스 종료" 안내(네이버TV). 서비스가 끝난 주소는 남기지 않는다(12/2 결정) |
 
 ### 새로 더한 주소 (24개)
 
