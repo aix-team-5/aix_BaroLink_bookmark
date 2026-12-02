@@ -75,7 +75,7 @@
   "id": 9,
   "title": "해커스토익",
   "url": "https://champ.hackers.com/",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -111,7 +111,7 @@
   "id": 13,
   "title": "K-MOOC",
   "url": "https://www.kmooc.kr/",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -129,7 +129,7 @@
   "id": 15,
   "title": "TVING",
   "url": "https://www.tving.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -138,7 +138,7 @@
   "id": 16,
   "title": "Instagram",
   "url": "https://www.instagram.com/",
-  "answer": null,
+  "answer": "SNS·소통",
   "uncertain": "#4",
   "location": "북마크바",
   "target": true
@@ -147,7 +147,7 @@
   "id": 17,
   "title": "네이버 지도",
   "url": "https://map.naver.com/",
-  "answer": null,
+  "answer": "생활",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -174,7 +174,7 @@
   "id": 20,
   "title": "클래스101",
   "url": "https://class101.net/",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -192,7 +192,7 @@
   "id": 22,
   "title": "항공사 특가 경쟁 과열 - 네이버 뉴스",
   "url": "https://n.news.naver.com/article/001/0000000001",
-  "answer": null,
+  "answer": "뉴스·지식",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -228,7 +228,7 @@
   "id": 26,
   "title": "SOOP",
   "url": "https://www.sooplive.co.kr/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -255,7 +255,7 @@
   "id": 29,
   "title": "신뢰를 공고히 하는 법 - 나무위키",
   "url": "https://namu.wiki/w/example",
-  "answer": null,
+  "answer": "뉴스·지식",
   "uncertain": null,
   "location": "가져온 북마크",
   "target": true
@@ -291,7 +291,7 @@
   "id": 33,
   "title": "네이버 TV",
   "url": "https://tv.naver.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -327,7 +327,7 @@
   "id": 37,
   "title": "컴퓨터공학과 - 나무위키",
   "url": "https://namu.wiki/w/%EC%BB%B4%ED%93%A8%ED%84%B0%EA%B3%B5%ED%95%99%EA%B3%BC",
-  "answer": null,
+  "answer": "뉴스·지식",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -336,7 +336,7 @@
   "id": 38,
   "title": "RISS 통합검색",
   "url": "https://www.riss.kr/",
-  "answer": null,
+  "answer": "논문·학술",
   "uncertain": "#17",
   "location": "가져온 북마크",
   "target": true
@@ -408,7 +408,7 @@
   "id": 46,
   "title": "받은편지함 - Gmail",
   "url": "https://mail.google.com/mail/u/0/#inbox",
-  "answer": null,
+  "answer": "SNS·소통",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -462,7 +462,7 @@
   "id": 52,
   "title": "쿠팡플레이",
   "url": "https://www.coupangplay.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -480,7 +480,7 @@
   "id": 54,
   "title": "치지직",
   "url": "https://chzzk.naver.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -525,7 +525,7 @@
   "id": 59,
   "title": "ChatGPT",
   "url": "https://chatgpt.com/",
-  "answer": null,
+  "answer": "AI 도구",
   "uncertain": "#17",
   "location": "북마크바",
   "target": true
@@ -534,7 +534,7 @@
   "id": 60,
   "title": "토익 인강 무료 체험",
   "url": "https://free-toeic.example.com/",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -597,7 +597,7 @@
   "id": 67,
   "title": "Machine Learning | Coursera",
   "url": "https://www.coursera.org/learn/machine-learning",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "가져온 북마크",
   "target": true
@@ -642,7 +642,7 @@
   "id": 72,
   "title": "생활코딩",
   "url": "https://opentutorials.org/course/1",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "가져온 북마크",
   "target": true
@@ -669,7 +669,7 @@
   "id": 75,
   "title": "Udemy",
   "url": "https://www.udemy.com/",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -687,7 +687,7 @@
   "id": 77,
   "title": "공부할 때 듣는 음악 - YouTube",
   "url": "https://youtu.be/Xy9Zq8Wv7Ut",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -696,7 +696,7 @@
   "id": 78,
   "title": "TikTok",
   "url": "https://www.tiktok.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": "#12",
   "location": "북마크바",
   "target": true
@@ -705,7 +705,7 @@
   "id": 79,
   "title": "TED: Ideas worth spreading",
   "url": "https://www.ted.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": "#12",
   "location": "가져온 북마크",
   "target": true
@@ -723,7 +723,7 @@
   "id": 81,
   "title": "YouTube Music",
   "url": "https://music.youtube.com/",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "가져온 북마크",
   "target": true
@@ -732,7 +732,7 @@
   "id": 82,
   "title": "스프링 입문 - 코드로 배우는 스프링 부트 | 인프런",
   "url": "https://www.inflearn.com/course/example-spring",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -777,7 +777,7 @@
   "id": 87,
   "title": "운영체제 강의 모음 - YouTube",
   "url": "https://www.youtube.com/playlist?list=PLexample123",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "가져온 북마크",
   "target": true
@@ -804,7 +804,7 @@
   "id": 90,
   "title": "넷플릭스",
   "url": "https://www.netflix.com/browse",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -822,7 +822,7 @@
   "id": 92,
   "title": "자료구조 강의 1강 - YouTube",
   "url": "https://www.youtube.com/watch?v=a1B2c3D4e5F",
-  "answer": "영상",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -840,7 +840,7 @@
   "id": 94,
   "title": "NAVER",
   "url": "https://www.naver.com/",
-  "answer": null,
+  "answer": "검색·포털",
   "uncertain": null,
   "location": "북마크바",
   "target": true
@@ -894,7 +894,7 @@
   "id": 100,
   "title": "KOCW 운영체제",
   "url": "https://www.kocw.net/home/cview.do?cid=example",
-  "answer": "온라인 강의",
+  "answer": "동영상",
   "uncertain": null,
   "location": "북마크바",
   "target": true

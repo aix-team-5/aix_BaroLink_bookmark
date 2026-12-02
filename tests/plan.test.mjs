@@ -14,8 +14,8 @@ const answerKey = JSON.parse(readFileSync(new URL("./answer-key-100.json", impor
 // 카테고리별로 분류표 sites에서 고른 사이트
 const SITES = {
   "학교": "everytime.kr",
-  "영상": "youtube.com",
-  "온라인 강의": "inflearn.com",
+  "동영상": "youtube.com",
+  "AI 도구": "chatgpt.com", // v3: 온라인 강의가 동영상으로 합쳐져, 9개를 맞추려고 새 카테고리 하나로 바꿈
   "블로그·글": "velog.io",
   "문서·협업": "docs.google.com",
   "개발": "github.com",
@@ -90,36 +90,36 @@ test("suggestNewFolders: now 입력이 없어 북마크바 최근 30일 보호�
 });
 
 test("suggestNewFolders: 같은 이름 폴더는 관리자 폴더만 빼고 찾는다 (N24 suggestForNew와 같은 기준)", () => {
-  const bs = () => [...many("개발", 3), ...many("영상", 3)];
+  const bs = () => [...many("개발", 3), ...many("동영상", 3)];
   // 다른 폴더 안 깊은 곳의 일반 폴더
   const deep = [fd("a", "상위"), fd("b", "중간", "a"), fd("c", "개발", "b")];
-  assert.deepEqual(short(suggestNewFolders(tree(bs(), deep), {}, categories)), [["영상", 3]]);
+  assert.deepEqual(short(suggestNewFolders(tree(bs(), deep), {}, categories)), [["동영상", 3]]);
   // 관리자 폴더만 있으면 같은 이름으로 치지 않는다
   const managed = [fd("m", "개발", "9", { rootType: "managed", rootId: "9" })];
-  assert.deepEqual(short(suggestNewFolders(tree(bs(), managed), {}, categories)), [["영상", 3], ["개발", 3]]);
+  assert.deepEqual(short(suggestNewFolders(tree(bs(), managed), {}, categories)), [["동영상", 3], ["개발", 3]]);
   // 고르지 않은 쪽 폴더는 N24도 추천하므로 같은 이름으로 친다
   const unchosen = [fd("u", "개발", "3", { rootType: "other", rootId: "3", rootChosen: false })];
-  assert.deepEqual(short(suggestNewFolders(tree(bs(), unchosen), {}, categories)), [["영상", 3]]);
+  assert.deepEqual(short(suggestNewFolders(tree(bs(), unchosen), {}, categories)), [["동영상", 3]]);
 });
 
 test("suggestNewFolders: 개수가 많은 순, 같으면 분류표 순서", () => {
-  const t = tree([...many("쇼핑", 3), ...many("개발", 3), ...many("영상", 4)]);
-  assert.deepEqual(short(suggestNewFolders(t, {}, categories)), [["영상", 4], ["개발", 3], ["쇼핑", 3]]);
+  const t = tree([...many("쇼핑", 3), ...many("개발", 3), ...many("동영상", 4)]);
+  assert.deepEqual(short(suggestNewFolders(t, {}, categories)), [["동영상", 4], ["개발", 3], ["쇼핑", 3]]);
 });
 
 test("suggestNewFolders: 우리가 만든 폴더 수만큼 상한에서 뺀다 (대상 12개 → 상한 3)", () => {
   const t = tree(
-    [...many("쇼핑", 3), ...many("개발", 3), ...many("영상", 3), ...many("학교", 3)],
+    [...many("쇼핑", 3), ...many("개발", 3), ...many("동영상", 3), ...many("학교", 3)],
     [fd("o1", "우리1"), fd("o2", "우리2"), fd("o3", "우리3")],
   );
-  const all = [["학교", 3], ["영상", 3], ["개발", 3]];
+  const all = [["학교", 3], ["동영상", 3], ["개발", 3]];
   assert.deepEqual(short(suggestNewFolders(t, {}, categories)), all);
   assert.deepEqual(short(suggestNewFolders(t, withHistory(["o1", "o2"]), categories)), [["학교", 3]]);
   assert.deepEqual(suggestNewFolders(t, withHistory(["o1", "o2", "o3"]), categories), []);
   // 지워진 폴더(tree에 없는 ID)는 세지 않는다
   assert.deepEqual(short(suggestNewFolders(t, withHistory(["x1", "x2", "x3"]), categories)), all);
   // 여러 기록에 같은 ID가 있어도 한 번만 센다
-  assert.deepEqual(short(suggestNewFolders(t, withHistory(["o1"], ["o1"]), categories)), [["학교", 3], ["영상", 3]]);
+  assert.deepEqual(short(suggestNewFolders(t, withHistory(["o1"], ["o1"]), categories)), [["학교", 3], ["동영상", 3]]);
 });
 
 test("suggestNewFolders: 우리 폴더 바로 아래 북마크도 상한 계산에 들어간다", () => {
@@ -127,10 +127,11 @@ test("suggestNewFolders: 우리 폴더 바로 아래 북마크도 상한 계산�
   const folders = [fd("o1", "우리 폴더")];
   const stored = withHistory(["o1"]);
   // 27개 → 상한 3 − 우리 폴더 1 = 2
-  assert.deepEqual(short(suggestNewFolders(tree(outside(), folders), stored, categories)), [["학교", 3], ["영상", 3]]);
+  assert.deepEqual(short(suggestNewFolders(tree(outside(), folders), stored, categories)), [["학교", 3], ["동영상", 3]]);
   // 27 + 3 = 30개 → 상한 4 − 1 = 3
   const t = tree([...outside(), ...many(null, 3, "o1")], folders);
-  assert.deepEqual(short(suggestNewFolders(t, stored, categories)), [["학교", 3], ["영상", 3], ["온라인 강의", 3]]);
+  // v3: 온라인 강의가 없어져 셋째는 분류표 순서로 블로그·글
+  assert.deepEqual(short(suggestNewFolders(t, stored, categories)), [["학교", 3], ["동영상", 3], ["블로그·글", 3]]);
 });
 
 // 정답지 100개의 location으로 트리를 만든다
@@ -153,13 +154,14 @@ function answerTree() {
 test("suggestNewFolders: 정답지 100개 → makePlan과 같은 폴더, 우리 폴더가 있으면 그만큼 줄어든다", () => {
   const t = answerTree();
   const r = short(suggestNewFolders(t, {}, categories));
-  assert.deepEqual(r, [["학교", 12], ["영상", 12], ["블로그·글", 10], ["개발", 10], ["온라인 강의", 9]]);
+  // v3: 영상·온라인 강의가 동영상 하나로 합쳐져(21개) 맨 앞에 오고, 61번(developer.chrome.com)이 개발이 되어 개발 11개, 다섯째는 커뮤니티
+  assert.deepEqual(r, [["동영상", 21], ["학교", 12], ["개발", 11], ["블로그·글", 10], ["커뮤니티", 8]]);
   const plan = makePlan(getTargets(t, {}, {}, 0), categories);
   assert.deepEqual(r, plan.folders.map((f) => [f.name, f.items.length]));
 
   const names = (stored) => suggestNewFolders(t, stored, categories).map((x) => x.name);
-  assert.deepEqual(names(withHistory(["f-jol", "f-al"])), ["학교", "영상", "블로그·글"]);
-  assert.deepEqual(names(withHistory(["f-jol", "f-al", "f-ja", "f-imp"])), ["학교", "영상"]);
+  assert.deepEqual(names(withHistory(["f-jol", "f-al"])), ["동영상", "학교", "개발"]);
+  assert.deepEqual(names(withHistory(["f-jol", "f-al", "f-ja", "f-imp"])), ["동영상", "학교"]);
 });
 
 test("suggestNewFolders: 같은 입력이면 같은 결과이고 입력을 바꾸지 않는다", () => {

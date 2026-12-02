@@ -13,11 +13,12 @@ const answerKey = JSON.parse(readFileSync(new URL("./answer-key-100.json", impor
 const GITHUB = { id: "1", url: "https://github.com/", title: "GitHub" };
 const DEV = classify(GITHUB, categories).category;
 
-test("measure: 정답지 100개 → 적용률 0.89, 정확도 1, 틀린 것 61번 (answer-key-100.md 목표)", () => {
+test("measure: 정답지 100개 → 적용률 0.99, 정확도 1, 틀린 것 없음 (answer-key-100.md 목표)", () => {
+  // v3: 새 카테고리로 null이던 10줄 중 9줄이 분류되고(58번 localhost만 남음), 61번 developer.chrome.com이 분류표에 들어와 틀린 것이 없어짐
   const { coverage, accuracy, wrong } = measure(answerKey, answerKey, categories);
-  assert.equal(coverage, 0.89);
+  assert.equal(coverage, 0.99);
   assert.equal(accuracy, 1);
-  assert.deepEqual(wrong.map((w) => w.id), [61]);
+  assert.deepEqual(wrong.map((w) => w.id), []);
 });
 
 test("classify: http·https가 아닌 주소는 제목 키워드가 맞아도 분류하지 않는다", () => {
@@ -38,7 +39,7 @@ test("suggestForNew: 분류된 카테고리와 이름이 같은 폴더를 추천
   ];
   const newBookmarks = [
     GITHUB,
-    { id: "2", url: "https://namu.wiki/", title: "나무위키" }, // 분류하지 않는 사이트
+    { id: "2", url: "https://namu.wiki/", title: "나무위키" }, // v3부터 뉴스·지식. 같은 이름 폴더가 없어 null
     { id: "3", url: "https://example.invalid/", title: "아무거나" }, // 분류 안 됨
     { id: "4", url: "chrome://settings", title: "개발 설정" }, // http·https 아님
   ];
