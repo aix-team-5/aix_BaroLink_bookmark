@@ -1582,6 +1582,9 @@ function buildFolderMainPage() {
   menu.el.appendChild(rename);
   // 목록을 만들 tree가 아직 없으면 그리지 않는다 (앱 메뉴와 같음)
   if (latestTree) menu.el.appendChild(moveItem());
+  // 같은 상위 폴더 안에서 한 칸 앞·뒤로. 끌어서 순서 바꾸기를 키보드로도 할 수 있게 한다 (바로 앞·뒤 폴더가 있을 때만)
+  if (latestTree && siblingFolder(folder, -1)) menu.el.appendChild(reorderItem("앞으로 옮기기", "reorder-prev", -1));
+  if (latestTree && siblingFolder(folder, 1)) menu.el.appendChild(reorderItem("뒤로 옮기기", "reorder-next", 1));
   const remove = menuItem("폴더 삭제", () => openFolderPopupIn(folder.id, "delete"));
   remove.dataset.menuItem = "delete";
   dangerStyle(remove);
@@ -1844,6 +1847,59 @@ async function moveFolderTo(target) {
     closeMenu({ restoreFocus: true });
   }
   startFolderUndo({ id: String(current.folder.id), title: before.title, oldParentId: before.parentId, oldIndex: before.index }, target.title);
+}
+
+// 같은 상위 폴더 안에서 바로 앞(step -1)·뒤(step 1)의 폴더. 없으면 null (가장 최근 tree 기준)
+function siblingFolder(folder, step) {
+  const place = folderPlace(folder);
+  const siblings = foldersIn(latestTree, place.parentId);
+  const at = siblings.findIndex((item) => item.id === String(folder.id));
+  if (at < 0) return null;
+  return siblings[at + step] ?? null;
+}
+
+// 폴더 메뉴의 "앞으로 옮기기"·"뒤로 옮기기" 항목
+function reorderItem(label, key, step) {
+  const item = menuItem(label, () => reorderFolder(step));
+  item.dataset.menuItem = key;
+  return item;
+}
+
+// 폴더를 같은 상위 폴더 안에서 한 칸 앞·뒤로 옮긴다 (끌어서 앞·뒤에 놓기의 키보드 대안)
+// 끌기의 순서 바꾸기처럼 되돌리기는 없다. 키보드로 했을 때 결과를 알 수 있게 짧은 안내만 보인다
+// moveBookmark(N03)의 index는 '옮긴 뒤 위치'라 앞 폴더의 자리(앞으로)·뒤 폴더의 자리(뒤로)를 그대로 넘긴다
+async function reorderFolder(step) {
+  const current = menu;
+  const ctx = current.container;
+  const folder = current.folder;
+  const sibling = siblingFolder(folder, step);
+  if (!sibling) {
+    closeMenu({ restoreFocus: true });
+    return;
+  }
+  current.busy = true;
+  let moved;
+  try {
+    moved = await moveBookmark(folder.id, sibling.parentId, sibling.index);
+  } catch (error) {
+    console.warn("폴더를 옮기지 못했어요", error);
+    if (menu !== current) return;
+    current.busy = false;
+    menuMessage("폴더를 옮기지 못했어요");
+    return;
+  }
+  if (!moved) {
+    if (menu !== current) return;
+    current.busy = false;
+    menuMessage("폴더를 찾지 못했어요");
+    return;
+  }
+  if (menu === current) {
+    current.busy = false;
+    closeMenu({ restoreFocus: true });
+  }
+  const name = folderPlace(folder).title;
+  notify(ctx, `'${name}' 폴더를 ${step < 0 ? "앞으로" : "뒤로"} 옮겼어요`);
 }
 
 // 옮긴 뒤 6초 동안 "'자료구조'를 '공부'로 옮겼어요" + [되돌리기] (F03-10, F03-13)

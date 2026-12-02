@@ -1723,7 +1723,7 @@ body.is-search-panel-tall #dock {
 
 /* 새 폴더가 물방울처럼 떨어지며 나타난다 (folders.js가 새로 생긴 폴더에만 붙인다. 여러 개면 --drop-delay로 차례대로) */
 .folder-drop-in {
-  animation: folder-drop-in var(--motion-drop-in) cubic-bezier(.2, .8, .25, 1.15) both;
+  animation: folder-drop-in var(--motion-drop-in) cubic-bezier(.2, .8, .25, 1.15) backwards;
   animation-delay: var(--drop-delay, 0ms);
   transform-origin: center top;
 }

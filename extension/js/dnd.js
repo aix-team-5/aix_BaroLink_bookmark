@@ -6,7 +6,7 @@
 // - setPending을 부르지 않는다. 그래서 다른 폴더로 옮기면 서비스 워커가 manualMoves에 기록한다 (F17-01, F15-02와 같음)
 // - 표시(F17-06~09)는 드래그 이벤트에서 CSS 클래스만 붙이고 뗀다. 모양은 newtab.css의 .dnd-*
 
-import { moveBookmark } from "./bookmarks.js";
+import { loadTree, moveBookmark } from "./bookmarks.js";
 import { appIcon, showToast } from "./ui.js";
 
 // 끄는 동안의 상태. 끄지 않을 때는 null
@@ -133,9 +133,10 @@ export function makeDropTarget(tile, folderId, options = {}) {
         return;
       }
       // 앞·뒤에 놓기: 그 타일과 같은 상위 폴더 안에서 그 자리로 옮긴다
-      const index = folderFinalIndex(entry, mode);
+      // 끄는 동안 다른 창·동기화로 순서가 바뀌었을 수 있어(끄는 동안은 다시 그리지 않는다) 놓는 순간의 자리를 다시 읽어 계산한다
+      const drawnIndex = folderFinalIndex(entry, mode);
       finish();
-      move(folder, entry.parentId, index, tile, "폴더를 옮기지 못했어요");
+      moveBeside(folder, entry, mode, drawnIndex, tile);
       return;
     }
 
@@ -418,10 +419,39 @@ function dropMode(entry, event) {
 // 같은 상위 폴더 안에서 뒤쪽으로 옮기면 내 자리가 빠져 한 칸씩 당겨진다. 크롬 번호를 하나 더 받는 것은 moveBookmark가 맞춘다
 // 예: [A0,B1,C2]에서 A를 C 뒤에 놓으면 2, A를 C 앞에 놓으면 1
 function folderFinalIndex(entry, mode) {
-  const x = entry.index;
-  const samePlace = entry.parentId === String(drag.folder.parentId) && drag.folder.index < x;
-  if (mode === "before") return samePlace ? x - 1 : x;
-  return samePlace ? x : x + 1;
+  const samePlace = entry.parentId === String(drag.folder.parentId) && drag.folder.index < entry.index;
+  return besideIndex(entry.index, mode, samePlace);
+}
+
+// 자리 x인 폴더의 앞·뒤에 놓을 때의 '옮긴 뒤 위치'. afterSelf: 같은 상위 폴더 안에서 내 뒤쪽에 있는 폴더인지
+function besideIndex(x, mode, afterSelf) {
+  if (mode === "before") return afterSelf ? x - 1 : x;
+  return afterSelf ? x : x + 1;
+}
+
+// 폴더를 타일 앞·뒤에 놓는다. 크롬 북마크를 다시 읽어 대상 폴더와 끌던 폴더의 지금 자리로 계산한다
+// 그사이 둘 중 하나가 지워졌거나 대상이 다른 상위 폴더로 옮겨졌으면 옮기지 않는다 (곧 다시 그려진다)
+// 다시 읽지 못하면 화면에 그려 둔 자리(drawnIndex)로 옮긴다
+async function moveBeside(folder, entry, mode, drawnIndex, near) {
+  let tree = null;
+  try {
+    tree = await loadTree();
+  } catch (error) {
+    console.warn("북마크를 다시 읽지 못해 그려 둔 자리로 옮겨요", error);
+  }
+  if (!tree) {
+    move(folder, entry.parentId, drawnIndex, near, "폴더를 옮기지 못했어요");
+    return;
+  }
+  const folders = Array.isArray(tree.folders) ? tree.folders : [];
+  const target = folders.find((item) => item.id === entry.folderId);
+  const self = folders.find((item) => item.id === String(folder.id));
+  if (!target || !self || target.parentId !== entry.parentId) return;
+  const sameParent = self.parentId === target.parentId;
+  const index = besideIndex(target.index, mode, sameParent && self.index < target.index);
+  // 이미 그 자리면 옮기지 않는다
+  if (sameParent && index === self.index) return;
+  move(folder, target.parentId, index, near, "폴더를 옮기지 못했어요");
 }
 
 // 앞·뒤 막대를 붙이는 칸: 폴더 타일을 감싼 요소(.dnd-folder)가 있으면 그것, 없으면 타일
