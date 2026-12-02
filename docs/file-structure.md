@@ -50,7 +50,7 @@ graph LR
 
 ```
 aix_BaroLink_bookmark/
-├── .github/scripts/          check.mjs: PR 자동 검사 (담당 A) · check-sites.mjs: 분류표 주소가 실제로 있는지 확인. 손으로 돌리고 CI에는 넣지 않음, 결과는 docs/category-site-check.md (담당 B)
+├── .github/scripts/          check.mjs: PR 자동 검사 (담당 A) · check-sites.mjs: 분류표 주소가 실제로 있는지 확인. 손으로 돌리고 CI에는 넣지 않음, 결과는 docs/category-site-check.md (담당 B) · make-sites-sample.mjs: 분류표 주소 전체를 북마크 하나씩으로 만든 샘플(tests/sample-sites.html)과 정답지(tests/answer-key-sites.json)를 만듦. 분류표를 고치면 다시 돌림 (담당 B)
 ├── extension/                 크롬에 "압축해제된 확장 프로그램"으로 로드하는 폴더 (코드만)
 │   ├── manifest.json          설정: 권한, 새 탭 바꾸기, 서비스 워커 등록           담당 A
 │   ├── background.js          서비스 워커: 새 북마크 · 직접 옮김 · 삭제 기록          담당 B
