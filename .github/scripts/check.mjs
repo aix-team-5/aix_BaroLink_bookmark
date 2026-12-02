@@ -89,6 +89,25 @@ if (table) {
     if (!category.name) fail(where, "name이 없는 카테고리가 있다");
     for (const site of category.sites ?? []) checkSite(site, category.name);
   }
+  // aliases(선택 항목, 카테고리의 옛 이름): 문자열 배열, 빈 문자열·중복 없음, 어떤 카테고리 이름과도 다름, 두 카테고리가 같은 alias를 갖지 않음
+  const categoryNames = new Set((table.categories ?? []).map((c) => c.name));
+  const aliasOwner = new Map();
+  for (const category of table.categories ?? []) {
+    if (category.aliases === undefined) continue;
+    if (!Array.isArray(category.aliases)) {
+      fail(where, `"${category.name}"의 aliases가 배열이 아니다`);
+      continue;
+    }
+    const own = new Set();
+    for (const alias of category.aliases) {
+      if (typeof alias !== "string" || !alias.trim()) fail(where, `"${category.name}"의 aliases에 빈 이름이나 문자열이 아닌 값이 있다`);
+      else if (own.has(alias)) fail(where, `"${category.name}"의 aliases에 "${alias}"가 두 번 나온다`);
+      else if (categoryNames.has(alias)) fail(where, `"${category.name}"의 alias "${alias}"가 카테고리 이름과 같다`);
+      else if (aliasOwner.has(alias)) fail(where, `alias "${alias}"가 "${aliasOwner.get(alias)}"와 "${category.name}"에 함께 있다`);
+      own.add(alias);
+      if (typeof alias === "string" && !aliasOwner.has(alias)) aliasOwner.set(alias, category.name);
+    }
+  }
   if (!Array.isArray(table.noCategorySites)) fail(where, "noCategorySites 배열이 없다");
   for (const site of table.noCategorySites ?? []) checkSite(site, "분류하지 않는 사이트");
 
