@@ -21,7 +21,7 @@ function matchesHost(host, entry) {
 }
 
 // N17: 분류표 → 주소 끝 → 제목 키워드 순서로 확인해 처음 맞는 곳에서 멈춘다
-// 분류표 형태: { categories: [{ name, sites, suffixes, keywords }], noCategorySites: [] } (docs/category-definitions.md 10번)
+// 분류표 형태: { categories: [{ name, aliases?, sites, suffixes, keywords }], noCategorySites: [] } (docs/category-definitions.md 10번). aliases(옛 이름)는 classify에서 쓰지 않는다
 // 주소가 noCategorySites에 맞으면 주소 끝과 제목 키워드를 보지 않고 { category: null }. 제목은 띄어쓰기를 없애지 않고 비교한다
 // 출력: { category, step: "site" | "suffix" | "keyword", rule, needsCheck } 또는 { category: null }
 export function classify(bookmark, categories) {
@@ -93,6 +93,7 @@ export function measure(samples, answers, categories) {
 // 출력: [{ bookmarkId, folderId }]. 분류되지 않았거나 같은 이름의 폴더가 없으면 folderId는 null(그대로 두기)
 // 새 폴더를 만들자는 제안은 이 함수가 아니라 plan.js의 suggestNewFolders가 맡는다 (명세 v14)
 // 폴더는 이름(title)이 카테고리 이름과 똑같을 때만 찾는다. 사용자가 이름을 바꿨으면 null이 되는 한계가 있다 (명세 N24 비고)
+// 카테고리 이름이 바뀐 경우 옛 이름(aliases)의 폴더도 찾는다(v3: 영상·온라인 강의 → 동영상). 찾는 순서는 name → aliases 순서
 // 같은 이름의 폴더가 여럿이면 folders에서 앞에 있는 것(loadTree 순서라 북마크바 쪽이 먼저)을 고른다 (명세에 없어 정함)
 // 관리자 폴더(rootType "managed")에는 옮길 수 없으므로 추천하지 않는다
 // 입력 순서대로 새 북마크마다 하나씩 돌려준다
@@ -102,9 +103,18 @@ export function suggestForNew(newBookmarks, folders, categories) {
     if (folder.rootType === "managed" || folderOf.has(folder.title)) continue;
     folderOf.set(folder.title, folder.id);
   }
+  // 카테고리 이름 → [name, ...aliases]. 이름 하나마다 앞쪽 폴더를 고르고, 먼저 찾은 이름의 폴더를 쓴다
+  const namesOf = new Map();
+  for (const c of categories?.categories ?? []) namesOf.set(c.name, [c.name, ...(c.aliases ?? [])]);
+  const findFolder = (category) => {
+    for (const name of namesOf.get(category) ?? [category]) {
+      if (folderOf.has(name)) return folderOf.get(name);
+    }
+    return null;
+  };
   return (newBookmarks ?? []).map((bookmark) => {
     const { category } = classify(bookmark, categories);
-    const folderId = category === null ? null : folderOf.get(category) ?? null;
+    const folderId = category === null ? null : findFolder(category);
     return { bookmarkId: bookmark.id, folderId };
   });
 }

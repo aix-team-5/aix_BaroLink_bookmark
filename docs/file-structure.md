@@ -350,7 +350,7 @@ sequenceDiagram
 |---|---|---|
 | 공통 화면 파일 | `js/ui.js` 추가 (appIcon, showToast, icon). 화면 파일끼리 부르지 않는 규칙의 예외 | `ui.js`, `render.js`, `view/*`, `search.js` |
 | 팝업 | 공통 함수 없이 `<dialog>`와 `newtab.css`의 공통 모양으로 만듦 | `newtab.css`, `view/*` |
-| 분류표 형태 | `{ categories: [{ name, sites, suffixes, keywords }], noCategorySites: [] }` | `categories.json`, `classify.js`, `plan.js` |
+| 분류표 형태 | `{ categories: [{ name, aliases?, sites, suffixes, keywords }], noCategorySites: [] }` (`aliases`는 선택 항목인 옛 이름, N24·N37만 쓴다) | `categories.json`, `classify.js`, `plan.js` |
 | 분류하지 않는 사이트 | 뉴스·위키·검색 결과는 제목 키워드를 보지 않고 분류 안 됨 | `categories.json`, `classify.js` |
 | 정확도 측정 | `measure`가 `{ coverage, accuracy, wrong }`을 돌려줌 | `classify.js` |
 | 문서 이름 | 한글 이름 문서 세 개를 영어 이름으로 바꿈 | `docs/` |

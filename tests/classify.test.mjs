@@ -67,6 +67,40 @@ test("suggestForNew: 폴더 이름이 다르거나 폴더가 없으면 null, 새
   assert.deepEqual(suggestForNew([], [{ id: "f1", title: DEV, rootType: "bar" }], categories), []);
 });
 
+// v3: 영상·온라인 강의가 동영상으로 합쳐졌다. 1.x로 정리한 폴더 이름(aliases)도 동영상 폴더로 본다
+const YOUTUBE = { id: "y", url: "https://www.youtube.com/watch?v=1", title: "강의 영상" };
+const INFLEARN = { id: "i", url: "https://www.inflearn.com/course/x", title: "인프런 강의" };
+
+test("suggestForNew: 옛 이름(aliases) \"영상\" 폴더만 있으면 동영상 북마크를 그 폴더로", () => {
+  const folders = [{ id: "v1", title: "영상", rootType: "bar" }];
+  assert.deepEqual(suggestForNew([YOUTUBE, INFLEARN], folders, categories), [
+    { bookmarkId: "y", folderId: "v1" },
+    { bookmarkId: "i", folderId: "v1" },
+  ]);
+});
+
+test("suggestForNew: \"동영상\"과 \"영상\"이 둘 다 있으면 카테고리 이름(동영상)이 먼저, 폴더 순서와 상관없이", () => {
+  const folders = [
+    { id: "v1", title: "영상", rootType: "bar" },
+    { id: "v2", title: "동영상", rootType: "other" },
+  ];
+  assert.deepEqual(suggestForNew([YOUTUBE], folders, categories), [{ bookmarkId: "y", folderId: "v2" }]);
+});
+
+test("suggestForNew: \"온라인 강의\" 폴더만 있어도 찾고, \"영상\"이 있으면 영상이 먼저(aliases 순서)", () => {
+  const lecture = { id: "o1", title: "온라인 강의", rootType: "bar" };
+  assert.deepEqual(suggestForNew([INFLEARN], [lecture], categories), [{ bookmarkId: "i", folderId: "o1" }]);
+  const both = [lecture, { id: "v1", title: "영상", rootType: "other" }];
+  assert.deepEqual(suggestForNew([INFLEARN], both, categories), [{ bookmarkId: "i", folderId: "v1" }]);
+});
+
+test("suggestForNew: 관리자 폴더 \"영상\"은 고르지 않는다", () => {
+  const managed = [{ id: "m1", title: "영상", rootType: "managed" }];
+  assert.deepEqual(suggestForNew([YOUTUBE], managed, categories), [{ bookmarkId: "y", folderId: null }]);
+  const withLecture = [...managed, { id: "o1", title: "온라인 강의", rootType: "bar" }];
+  assert.deepEqual(suggestForNew([YOUTUBE], withLecture, categories), [{ bookmarkId: "y", folderId: "o1" }]);
+});
+
 test("suggestForNew: 입력 순서를 지키고 입력을 바꾸지 않는다", () => {
   const newBookmarks = [
     { id: "3", url: "https://example.invalid/", title: "아무거나" },
