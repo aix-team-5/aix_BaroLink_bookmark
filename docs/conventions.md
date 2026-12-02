@@ -404,7 +404,7 @@ AI 도구(Claude Code, Cursor, Copilot 등)가 지킬 규칙은 저장소 맨 �
 | `extension/` 뼈대 | `file-structure.md`의 파일을 모두 만들고, 맨 위에 `// 담당: 팀원 B · 이슈 #8 · 명세: N25, N26 (F04)`처럼 적는다. 파일을 누가 처음 만드는지로 부딪히지 않게 하기 위해서다. `.js` 파일에는 엑셀 명세 'API_내부 함수' 시트의 함수를 **이름과 입력만 있는 빈 함수**로 넣어 둔다(아래 설명). JSON 파일에는 주석을 쓸 수 없으므로 `manifest.json`에는 담당 표시를 넣지 않는다 |
 | `docs/` | `service-plan.md`, `spec.xlsx`, `file-structure.md`, `data-structure.txt`, `category-definitions.md`, `setup.md`와 이 문서 |
 | `docs/design/` | 확정 시안의 코드(`App.tsx`)와 쓰는 법. 참고용이라 자동 검사와 CodeRabbit이 보지 않는다 |
-| `extension/data/categories.json` | 분류표. `docs/category-definitions.md`의 10번 표를 옮긴 것 (9개 카테고리, 주소 183개) |
+| `extension/data/categories.json` | 분류표. `docs/category-definitions.md`의 10번 표를 옮긴 것 (19개 카테고리, 주소 764개. 분류표 v3) |
 | `tests/` | `sample-100.html`(샘플 100개), `answer-key-100.json`·`answer-key-100.md`(정답지), `README.md`. 나머지 샘플 세트는 이슈 #20에서 채운다 |
 
 빈 함수를 넣어 두는 이유: 다른 파일이 `import { showForgotten } from "./view/forgottenFolder.js"`라고 썼는데 그 파일에 아직 `showForgotten`이 없으면, 그 파일 하나가 아니라 **새 탭 전체가 빈 화면이 된다.** 처음부터 이름을 넣어 두면 각자 자기 함수의 안쪽만 채우면 되고, `main`이 깨지지 않는다.

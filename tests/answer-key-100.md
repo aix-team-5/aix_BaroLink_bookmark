@@ -1,6 +1,6 @@
 # 정답지: 샘플 북마크 100개
 
-> 분류 규칙(`classify.js` 이슈 #7, 기능 F05)의 정답지. 2026-10-07 초안. 같은 날 분류표 문서 9번의 제안대로 진행하기로 정해, 3번 표의 줄은 "지금 정답"을 쓴다. 분류표 v11(분류하지 않는 사이트 추가) 기준으로 숫자를 다시 쟀고, 가져오기 결과를 실제로 확인해 위치와 4번을 고쳤다.
+> 분류 규칙(`classify.js` 이슈 #7, 기능 F05)의 정답지. 2026-10-07 초안. 같은 날 분류표 문서 9번의 제안대로 진행하기로 정해, 3번 표의 줄은 "지금 정답"을 쓴다. 분류표 v11(분류하지 않는 사이트 추가) 기준으로 숫자를 다시 쟀고, 가져오기 결과를 실제로 확인해 위치와 4번을 고쳤다. 2026-12-02 분류표 v3(큰 틀 19개 카테고리)에 맞춰 "영상"·"온라인 강의"를 "동영상"으로 합치고, 분류 안 됨이던 9줄의 정답을 새 카테고리로 바꿨다.
 > 기준: `docs/category-definitions.md` 1~9번 정의와 10번 분류표. 정답은 "규칙이 내는 답"이 아니라 **정의 문서를 읽은 사람이 붙일 답**이다.
 > 짝이 되는 파일: `sample-100.html`(크롬 가져오기용 샘플), `answer-key-100.json`(같은 정답, N18 `measure`에 넣는 형식)
 
@@ -9,32 +9,39 @@
 | 정답 | 개수 |
 |---|---|
 | 학교 | 12 |
-| 영상 | 12 |
-| 온라인 강의 | 9 |
+| 동영상 | 21 |
 | 블로그·글 | 10 |
 | 문서·협업 | 10 |
 | 개발 | 12 |
 | 취업 | 8 |
 | 쇼핑 | 9 |
 | 커뮤니티 | 8 |
-| 분류 안 됨 | 10 |
+| AI 도구 | 1 |
+| 논문·학술 | 1 |
+| SNS·소통 | 2 |
+| 생활 | 1 |
+| 뉴스·지식 | 3 |
+| 검색·포털 | 1 |
+| 분류 안 됨 | 1 |
 | 합계 | 100 |
+
+취미·여가, 금융, 여행, 음식·맛집, 건강·운동은 샘플에 없다. 샘플은 v3 전에 만든 것이라 새 카테고리는 원래 분류 안 됨이던 줄로만 확인한다.
 
 - 위치 (북마크가 하나도 없는 새 프로필에 가져온 뒤): 북마크바 74개, 북마크바 끝의 "가져온 북마크" 폴더 16개, 사용자 폴더 10개 (북마크바 안 `졸업프로젝트` 4, `알바·취준` 3 / 가져온 북마크 안 `자취템` 3)
 - 정리 대상: 90개 (북마크바 74 + 가져온 북마크 바로 아래 16). 사용자 폴더 10개는 빠진다 (F05-04). "가져온 북마크" 폴더를 사용자 폴더로 보지 않는다는 전제다 (4번 2)
 - 저장 시점: 최근(2026년 8~10월) 43개, 오래됨(2023년 3월 ~ 2025년 6월) 57개
-- 분류 단계별: 분류표 76개, 주소 끝 9개, 제목 키워드 4개, 해당 없음 11개 (그중 3개는 분류하지 않는 사이트에서 멈춤)
+- 분류 단계별: 분류표 86개, 주소 끝 9개, 제목 키워드 4개, 해당 없음 1개 (v3에서 분류하지 않는 사이트에 걸리는 줄은 없다)
 - 확신 없음: 17개 (3번 표)
 
 **지금 분류표로 돌려 본 결과** (분류표 문서 10번 기준, 임시 스크립트로 계산)
 
 | 지표 | 값 | 계산 |
 |---|---|---|
-| 적용률 | 89% | 분류 안 됨이 아닌 결과 89 / 100 |
-| 정확도 (분류된 것 중) | 100% | 정답과 같음 89 / 89 |
-| 전체 일치 | 99% | 분류 안 됨을 맞힌 것 포함 99 / 100 |
+| 적용률 | 99% | 분류 안 됨이 아닌 결과 99 / 100 |
+| 정확도 (분류된 것 중) | 100% | 정답과 같음 99 / 99 |
+| 전체 일치 | 100% | 분류 안 됨을 맞힌 것 포함 100 / 100 |
 
-틀린 1개는 일부러 넣은, 분류표에 없는 개발 문서(`developer.chrome.com`)다. 분류하지 않는 사이트를 넣기 전(v10)에는 키워드 오분류 3개(22, 29, 37번)가 더 있어 적용률 92%, 정확도 96.7%, 전체 일치 96%였다. 이 셋은 지금도 샘플에 남겨 두어, 분류하지 않는 사이트 규칙이 동작하는지 확인하는 줄로 쓴다. 샘플을 정의 문서에 맞춰 골랐기 때문에 일치율이 높게 나오는 것이 정상이다. 이 정답지는 `classify.js`가 문서대로 동작하는지 확인하는 용도이고, 실제 사용자 북마크에서의 정확도는 따로 재야 한다.
+v3 전(카테고리 9개)에는 적용률 89%, 정확도 100%, 전체 일치 99%였고, 틀린 1개는 일부러 넣은, 분류표에 없던 개발 문서(61번 `developer.chrome.com`)였다. v3에서 이 주소가 개발 분류표에 들어가 틀린 줄이 없어졌다. 분류하지 않는 사이트를 넣기 전(v10)에는 키워드 오분류 3개(22, 29, 37번)가 더 있었다. 이 셋은 v3에서 뉴스·지식 분류표(`news.naver.com`, `namu.wiki`)에서 멈추므로 제목의 "특가"·"공고"·"학과"를 보지 않는다. 지금도 샘플에 남겨 두어, 분류표 항목이 제목 키워드보다 먼저라는 것을 확인하는 줄로 쓴다. 샘플을 정의 문서에 맞춰 골랐기 때문에 일치율이 높게 나오는 것이 정상이다. 이 정답지는 `classify.js`가 문서대로 동작하는지 확인하는 용도이고, 실제 사용자 북마크에서의 정확도는 따로 재야 한다.
 
 ## 2. 정답표
 
@@ -43,7 +50,7 @@
 | # | 제목 | 주소 | 위치 (가져온 뒤) | 정리 대상 | 저장 | 정답 | 규칙 결과 | 확신 없음 | 메모 |
 |---|---|---|---|---|---|---|---|---|---|
 | 7 | 에브리타임 | `https://everytime.kr/` | 북마크바 | O | 오래됨 | 학교 | 학교 (① 분류표: everytime.kr) |  | 게시판이지만 대학 생활 전용 |
-| 10 | MIT OpenCourseWare | `https://ocw.mit.edu/` | 북마크바 | O | 오래됨 | 학교 | 학교 (② 주소 끝: .edu) | ⚠ #13 | 대학이 운영하지만 강의 제공 사이트라 온라인 강의로도 볼 수 있음 |
+| 10 | MIT OpenCourseWare | `https://ocw.mit.edu/` | 북마크바 | O | 오래됨 | 학교 | 학교 (② 주소 끝: .edu) | ⚠ #13 | 대학이 운영하지만 강의 제공 사이트라 동영상(강의)으로도 볼 수 있음 |
 | 35 | 한국장학재단 | `https://www.kosaf.go.kr/` | 북마크바 | O | 최근 | 학교 | 학교 (① 분류표: kosaf.go.kr) | ⚠ #2 | 정부 기관 주소(.go.kr) |
 | 41 | 학사일정 - 한양대학교 | `https://www.hanyang.ac.kr/web/www/academic-calendar` | 가져온 북마크 | O | 오래됨 | 학교 | 학교 (② 주소 끝: .ac.kr) |  |  |
 | 53 | 고려대학교 수강신청 | `https://sugang.korea.ac.kr/` | 북마크바 | O | 최근 | 학교 | 학교 (② 주소 끝: .ac.kr) |  |  |
@@ -54,27 +61,27 @@
 | 68 | KAIST 전산학부 | `https://cs.kaist.ac.kr/` | 가져온 북마크 | O | 오래됨 | 학교 | 학교 (② 주소 끝: .ac.kr) |  |  |
 | 84 | 서울대학교 | `https://www.snu.ac.kr/` | 북마크바 | O | 오래됨 | 학교 | 학교 (② 주소 끝: .ac.kr) |  |  |
 | 98 | 2026-2학기 수강신청 안내 | `https://sugang.example.com/notice` | 북마크바 | O | 최근 | 학교 | 학교 (③ 키워드: 수강신청) |  | 학교 외부 주소. 제목 키워드로만 잡힘 |
-| 15 | TVING | `https://www.tving.com/` | 북마크바 | O | 최근 | 영상 | 영상 (① 분류표: tving.com) |  |  |
-| 26 | SOOP | `https://www.sooplive.co.kr/` | 북마크바 | O | 오래됨 | 영상 | 영상 (① 분류표: sooplive.co.kr) |  |  |
-| 33 | 네이버 TV | `https://tv.naver.com/` | 북마크바 | O | 오래됨 | 영상 | 영상 (① 분류표: tv.naver.com) |  |  |
-| 52 | 쿠팡플레이 | `https://www.coupangplay.com/` | 북마크바 | O | 오래됨 | 영상 | 영상 (① 분류표: coupangplay.com) |  | 쿠팡(쇼핑)과 다른 주소 |
-| 54 | 치지직 | `https://chzzk.naver.com/` | 북마크바 | O | 최근 | 영상 | 영상 (① 분류표: chzzk.naver.com) |  |  |
-| 77 | 공부할 때 듣는 음악 - YouTube | `https://youtu.be/Xy9Zq8Wv7Ut` | 북마크바 | O | 최근 | 영상 | 영상 (① 분류표: youtu.be) |  | 짧은 주소 |
-| 78 | TikTok | `https://www.tiktok.com/` | 북마크바 | O | 최근 | 영상 | 영상 (① 분류표: tiktok.com) | ⚠ #12 | SNS로 보면 분류 안 됨 |
-| 79 | TED: Ideas worth spreading | `https://www.ted.com/` | 가져온 북마크 | O | 오래됨 | 영상 | 영상 (① 분류표: ted.com) | ⚠ #12 |  |
-| 81 | YouTube Music | `https://music.youtube.com/` | 가져온 북마크 | O | 오래됨 | 영상 | 영상 (① 분류표: youtube.com) |  |  |
-| 87 | 운영체제 강의 모음 - YouTube | `https://www.youtube.com/playlist?list=PLexample123` | 가져온 북마크 | O | 오래됨 | 영상 | 영상 (① 분류표: youtube.com) |  |  |
-| 90 | 넷플릭스 | `https://www.netflix.com/browse` | 북마크바 | O | 오래됨 | 영상 | 영상 (① 분류표: netflix.com) |  |  |
-| 92 | 자료구조 강의 1강 - YouTube | `https://www.youtube.com/watch?v=a1B2c3D4e5F` | 북마크바 | O | 최근 | 영상 | 영상 (① 분류표: youtube.com) |  | 제목에 '강의'가 있어도 영상 |
-| 9 | 해커스토익 | `https://champ.hackers.com/` | 북마크바 | O | 최근 | 온라인 강의 | 온라인 강의 (① 분류표: hackers.com) |  |  |
-| 13 | K-MOOC | `https://www.kmooc.kr/` | 북마크바 | O | 최근 | 온라인 강의 | 온라인 강의 (① 분류표: kmooc.kr) |  | 대학 강의지만 .ac.kr 아님 |
-| 20 | 클래스101 | `https://class101.net/` | 북마크바 | O | 오래됨 | 온라인 강의 | 온라인 강의 (① 분류표: class101.net) |  |  |
-| 60 | 토익 인강 무료 체험 | `https://free-toeic.example.com/` | 북마크바 | O | 최근 | 온라인 강의 | 온라인 강의 (③ 키워드: 인강) |  | 분류표에 없는 강의 사이트. 키워드로만 잡힘 |
-| 67 | Machine Learning \| Coursera | `https://www.coursera.org/learn/machine-learning` | 가져온 북마크 | O | 오래됨 | 온라인 강의 | 온라인 강의 (① 분류표: coursera.org) |  |  |
-| 72 | 생활코딩 | `https://opentutorials.org/course/1` | 가져온 북마크 | O | 오래됨 | 온라인 강의 | 온라인 강의 (① 분류표: opentutorials.org) |  |  |
-| 75 | Udemy | `https://www.udemy.com/` | 북마크바 | O | 오래됨 | 온라인 강의 | 온라인 강의 (① 분류표: udemy.com) |  |  |
-| 82 | 스프링 입문 - 코드로 배우는 스프링 부트 \| 인프런 | `https://www.inflearn.com/course/example-spring` | 북마크바 | O | 최근 | 온라인 강의 | 온라인 강의 (① 분류표: inflearn.com) |  | 코딩 주제여도 강의 플랫폼 |
-| 100 | KOCW 운영체제 | `https://www.kocw.net/home/cview.do?cid=example` | 북마크바 | O | 오래됨 | 온라인 강의 | 온라인 강의 (① 분류표: kocw.net) |  |  |
+| 15 | TVING | `https://www.tving.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: tving.com) |  |  |
+| 26 | SOOP | `https://www.sooplive.co.kr/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: sooplive.co.kr) |  |  |
+| 33 | 웨이브 | `https://www.wavve.com/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: wavve.com) |  |  |
+| 52 | 쿠팡플레이 | `https://www.coupangplay.com/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: coupangplay.com) |  | 쿠팡(쇼핑)과 다른 주소 |
+| 54 | 치지직 | `https://chzzk.naver.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: chzzk.naver.com) |  |  |
+| 77 | 공부할 때 듣는 음악 - YouTube | `https://youtu.be/Xy9Zq8Wv7Ut` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: youtu.be) |  | 짧은 주소 |
+| 78 | TikTok | `https://www.tiktok.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: tiktok.com) | ⚠ #12 | SNS로 보면 분류 안 됨 |
+| 79 | TED: Ideas worth spreading | `https://www.ted.com/` | 가져온 북마크 | O | 오래됨 | 동영상 | 동영상 (① 분류표: ted.com) | ⚠ #12 |  |
+| 81 | YouTube Music | `https://music.youtube.com/` | 가져온 북마크 | O | 오래됨 | 동영상 | 동영상 (① 분류표: youtube.com) |  |  |
+| 87 | 운영체제 강의 모음 - YouTube | `https://www.youtube.com/playlist?list=PLexample123` | 가져온 북마크 | O | 오래됨 | 동영상 | 동영상 (① 분류표: youtube.com) |  |  |
+| 90 | 넷플릭스 | `https://www.netflix.com/browse` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: netflix.com) |  |  |
+| 92 | 자료구조 강의 1강 - YouTube | `https://www.youtube.com/watch?v=a1B2c3D4e5F` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: youtube.com) |  | 제목에 '강의'가 있어도 영상 |
+| 9 | 해커스토익 | `https://champ.hackers.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: hackers.com) |  |  |
+| 13 | K-MOOC | `https://www.kmooc.kr/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: kmooc.kr) |  | 대학 강의지만 .ac.kr 아님 |
+| 20 | 클래스101 | `https://class101.net/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: class101.net) |  |  |
+| 60 | 토익 인강 무료 체험 | `https://free-toeic.example.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (③ 키워드: 인강) |  | 분류표에 없는 강의 사이트. 키워드로만 잡힘 |
+| 67 | Machine Learning \| Coursera | `https://www.coursera.org/learn/machine-learning` | 가져온 북마크 | O | 오래됨 | 동영상 | 동영상 (① 분류표: coursera.org) |  |  |
+| 72 | 생활코딩 | `https://opentutorials.org/course/1` | 가져온 북마크 | O | 오래됨 | 동영상 | 동영상 (① 분류표: opentutorials.org) |  |  |
+| 75 | Udemy | `https://www.udemy.com/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: udemy.com) |  |  |
+| 82 | 스프링 입문 - 코드로 배우는 스프링 부트 \| 인프런 | `https://www.inflearn.com/course/example-spring` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: inflearn.com) |  | 코딩 주제여도 강의 플랫폼 |
+| 100 | KOCW 운영체제 | `https://www.kocw.net/home/cview.do?cid=example` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: kocw.net) |  |  |
 | 8 | How I learned React \| Medium | `https://medium.com/@example/how-i-learned-react-1a2b3c` | 가져온 북마크 | O | 오래됨 | 블로그·글 | 블로그·글 (① 분류표: medium.com) |  |  |
 | 12 | 리액트 상태 관리 정리 | `https://example2.tistory.com/88` | 북마크바 | O | 오래됨 | 블로그·글 | 블로그·글 (① 분류표: tistory.com) |  |  |
 | 14 | 자취 요리 레시피 : 네이버 블로그 | `https://m.blog.naver.com/example_cook/223000000002` | 북마크바 | O | 최근 | 블로그·글 | 블로그·글 (① 분류표: blog.naver.com) |  | 모바일 주소 |
@@ -103,7 +110,7 @@
 | 47 | Two Sum - LeetCode | `https://leetcode.com/problems/two-sum/` | 가져온 북마크 | O | 오래됨 | 개발 | 개발 (① 분류표: leetcode.com) |  |  |
 | 51 | solved.ac | `https://solved.ac/` | 북마크바 | O | 오래됨 | 개발 | 개발 (① 분류표: solved.ac) |  |  |
 | 55 | 1753번: 최단경로 | `https://www.acmicpc.net/problem/1753` | 북마크바 | O | 최근 | 개발 | 개발 (① 분류표: acmicpc.net) |  |  |
-| 61 | chrome.bookmarks \| Chrome for Developers | `https://developer.chrome.com/docs/extensions/reference/ap…` | 북마크바 | O | 최근 | 개발 | **분류 안 됨 (④ 없음)** |  | 분류표에 없는 개발 문서. 규칙으로는 못 잡음 |
+| 61 | chrome.bookmarks \| Chrome for Developers | `https://developer.chrome.com/docs/extensions/reference/ap…` | 북마크바 | O | 최근 | 개발 | 개발 (① 분류표: developer.chrome.com) |  | v3 전에는 분류표에 없어 분류 안 됨으로 틀리던 줄 |
 | 73 | Titanic - Machine Learning from Disaster \| Kaggle | `https://www.kaggle.com/competitions/titanic` | 가져온 북마크 | O | 오래됨 | 개발 | 개발 (① 분류표: kaggle.com) |  |  |
 | 85 | 실습3.ipynb - Colab | `https://colab.research.google.com/drive/EXAMPLE` | 북마크바 | O | 최근 | 개발 | 개발 (① 분류표: colab.research.google.com) |  | 더 긴 주소 항목 |
 | 89 | SW Expert Academy | `https://swexpertacademy.com/` | 북마크바 | O | 오래됨 | 개발 | 개발 (① 분류표: swexpertacademy.com) |  |  |
@@ -132,16 +139,16 @@
 | 32 | r/korea - Reddit | `https://www.reddit.com/r/korea/` | 가져온 북마크 | O | 오래됨 | 커뮤니티 | 커뮤니티 (① 분류표: reddit.com) |  |  |
 | 71 | 프로그래밍 갤러리 - 디시인사이드 | `https://gall.dcinside.com/board/lists?id=programming` | 북마크바 | O | 최근 | 커뮤니티 | 커뮤니티 (① 분류표: dcinside.com) |  | 제목의 '프로그래밍'은 보지 않음 |
 | 86 | 블라인드 | `https://www.teamblind.com/kr/` | 북마크바 | O | 최근 | 커뮤니티 | 커뮤니티 (① 분류표: teamblind.com) |  |  |
-| 16 | Instagram | `https://www.instagram.com/` | 북마크바 | O | 최근 | 분류 안 됨 | 분류 안 됨 (④ 없음) | ⚠ #4 | SNS. 커뮤니티로 볼 수도 있음 |
-| 17 | 네이버 지도 | `https://map.naver.com/` | 북마크바 | O | 오래됨 | 분류 안 됨 | 분류 안 됨 (④ 없음) |  | 지도 |
-| 22 | 항공사 특가 경쟁 과열 - 네이버 뉴스 | `https://n.news.naver.com/article/001/0000000001` | 북마크바 | O | 최근 | 분류 안 됨 | 분류 안 됨 (① 분류하지 않는 사이트: news.naver.com) |  | v10까지는 '특가' 키워드로 쇼핑이 되던 줄 |
-| 29 | 신뢰를 공고히 하는 법 - 나무위키 | `https://namu.wiki/w/example` | 가져온 북마크 | O | 오래됨 | 분류 안 됨 | 분류 안 됨 (① 분류하지 않는 사이트: namu.wiki) |  | v10까지는 '공고' 키워드로 취업이 되던 줄 |
-| 37 | 컴퓨터공학과 - 나무위키 | `https://namu.wiki/w/%EC%BB%B4%ED%93%A8%ED%84%B0%EA%B3%B5%…` | 북마크바 | O | 오래됨 | 분류 안 됨 | 분류 안 됨 (① 분류하지 않는 사이트: namu.wiki) |  | v10까지는 '학과' 키워드로 학교가 되던 줄 |
-| 38 | RISS 통합검색 | `https://www.riss.kr/` | 가져온 북마크 | O | 오래됨 | 분류 안 됨 | 분류 안 됨 (④ 없음) | ⚠ #17 | 논문 검색 |
-| 46 | 받은편지함 - Gmail | `https://mail.google.com/mail/u/0/#inbox` | 북마크바 | O | 최근 | 분류 안 됨 | 분류 안 됨 (④ 없음) |  | 메일 |
+| 59 | ChatGPT | `https://chatgpt.com/` | 북마크바 | O | 최근 | AI 도구 | AI 도구 (① 분류표: chatgpt.com) | ⚠ #17 | AI 도구. v3 전에는 분류 안 됨 |
+| 38 | RISS 통합검색 | `https://www.riss.kr/` | 가져온 북마크 | O | 오래됨 | 논문·학술 | 논문·학술 (① 분류표: riss.kr) | ⚠ #17 | 논문 검색. v3 전에는 분류 안 됨 |
+| 16 | Instagram | `https://www.instagram.com/` | 북마크바 | O | 최근 | SNS·소통 | SNS·소통 (① 분류표: instagram.com) | ⚠ #4 | SNS. v3 전에는 분류 안 됨 |
+| 46 | 받은편지함 - Gmail | `https://mail.google.com/mail/u/0/#inbox` | 북마크바 | O | 최근 | SNS·소통 | SNS·소통 (① 분류표: mail.google.com) |  | 메일. google.com보다 긴 주소라 SNS·소통. v3 전에는 분류 안 됨 |
+| 17 | 네이버 지도 | `https://map.naver.com/` | 북마크바 | O | 오래됨 | 생활 | 생활 (① 분류표: map.naver.com) |  | 지도. naver.com보다 긴 주소라 생활. v3 전에는 분류 안 됨 |
+| 22 | 항공사 특가 경쟁 과열 - 네이버 뉴스 | `https://n.news.naver.com/article/001/0000000001` | 북마크바 | O | 최근 | 뉴스·지식 | 뉴스·지식 (① 분류표: news.naver.com) |  | 뉴스 기사. v10까지는 '특가' 키워드로 쇼핑, v3 전에는 분류하지 않는 사이트라 분류 안 됨 |
+| 29 | 신뢰를 공고히 하는 법 - 나무위키 | `https://namu.wiki/w/example` | 가져온 북마크 | O | 오래됨 | 뉴스·지식 | 뉴스·지식 (① 분류표: namu.wiki) |  | 위키. v10까지는 '공고' 키워드로 취업, v3 전에는 분류하지 않는 사이트라 분류 안 됨 |
+| 37 | 컴퓨터공학과 - 나무위키 | `https://namu.wiki/w/%EC%BB%B4%ED%93%A8%ED%84%B0%EA%B3%B5%…` | 북마크바 | O | 오래됨 | 뉴스·지식 | 뉴스·지식 (① 분류표: namu.wiki) |  | 위키. v10까지는 '학과' 키워드로 학교, v3 전에는 분류하지 않는 사이트라 분류 안 됨 |
+| 94 | NAVER | `https://www.naver.com/` | 북마크바 | O | 오래됨 | 검색·포털 | 검색·포털 (① 분류표: naver.com) |  | 포털 첫 화면. v3 전에는 분류 안 됨 |
 | 58 | 개발 서버 | `http://localhost:3000/` | 북마크바 | O | 최근 | 분류 안 됨 | 분류 안 됨 (④ 없음) |  | 주소로 알 수 없음 |
-| 59 | ChatGPT | `https://chatgpt.com/` | 북마크바 | O | 최근 | 분류 안 됨 | 분류 안 됨 (④ 없음) | ⚠ #17 | AI 도구 |
-| 94 | NAVER | `https://www.naver.com/` | 북마크바 | O | 오래됨 | 분류 안 됨 | 분류 안 됨 (④ 없음) |  | 포털 |
 
 ## 3. 확신 없는 줄
 
@@ -150,21 +157,21 @@
 | # | 제목 | 지금 정답 | 사유 | 바뀔 수 있는 정답 |
 |---|---|---|---|---|
 | 2 | YES24 | 쇼핑 | #10 중고 거래·온라인 서점 | 분류 안 됨 |
-| 10 | MIT OpenCourseWare | 학교 | #13 .edu 주소 끝 규칙. 대학이 운영하지만 강의 제공 사이트라 온라인 강의로도 볼 수 있음 | 분류 안 됨 / 온라인 강의 |
-| 16 | Instagram | 분류 안 됨 | #4 SNS | 커뮤니티 |
+| 10 | MIT OpenCourseWare | 학교 | #13 .edu 주소 끝 규칙. 대학이 운영하지만 강의 제공 사이트라 동영상(강의)으로도 볼 수 있음 | 분류 안 됨 / 동영상 |
+| 16 | Instagram | SNS·소통 | #4 SNS (12/2 결정: SNS·소통 카테고리) | 커뮤니티 / 분류 안 됨 |
 | 18 | 신입 개발자 질문 - OKKY | 커뮤니티 | #6 개발자 게시판 | 개발 |
 | 30 | 김OO의 개발 블로그 | 블로그·글 | #5 github.io | 개발 |
 | 35 | 한국장학재단 | 학교 | #2 한국장학재단. 정부 기관 주소(.go.kr) | 분류 안 됨 |
 | 36 | 미리캔버스 | 문서·협업 | #8 디자인 도구 | 분류 안 됨 |
-| 38 | RISS 통합검색 | 분류 안 됨 | #17 AI 도구·논문 검색 | 새 카테고리 |
+| 38 | RISS 통합검색 | 논문·학술 | #17 AI 도구·논문 검색 (12/2 결정: 카테고리 추가) | 분류 안 됨 |
 | 49 | 앱 시안 - Figma | 문서·협업 | #8 디자인 도구 | 분류 안 됨 |
-| 50 | Slack - 졸업프로젝트 | 문서·협업 | #9 메신저(슬랙). 메신저로 보면 분류 안 됨 | 분류 안 됨 |
-| 59 | ChatGPT | 분류 안 됨 | #17 AI 도구·논문 검색 | 새 카테고리 |
+| 50 | Slack - 졸업프로젝트 | 문서·협업 | #9 메신저(슬랙). 12/2에도 문서·협업 유지. 메신저로 보면 SNS·소통 | SNS·소통 |
+| 59 | ChatGPT | AI 도구 | #17 AI 도구·논문 검색 (12/2 결정: 카테고리 추가) | 분류 안 됨 |
 | 66 | i-Campus - 성균관대학교 | 학교 | #13 .edu 주소 끝 규칙 | 분류 안 됨 |
-| 78 | TikTok | 영상 | #12 틱톡·TED. SNS로 보면 분류 안 됨 | 분류 안 됨 |
-| 79 | TED: Ideas worth spreading | 영상 | #12 틱톡·TED | 영상 그대로 (#12의 다른 선택지는 틱톡만 바꿈) |
+| 78 | TikTok | 동영상 | #12 틱톡·TED. SNS로 보면 SNS·소통 | SNS·소통 |
+| 79 | TED: Ideas worth spreading | 동영상 | #12 틱톡·TED | 동영상 그대로 (#12의 다른 선택지는 틱톡만 바꿈) |
 | 88 | 공모전 - 캠퍼스픽 | 취업 | #3 대외활동·공모전 | 분류 안 됨 |
-| 93 | LinkedIn | 취업 | #7 링크드인. SNS로 보면 분류 안 됨 | 분류 안 됨 |
+| 93 | LinkedIn | 취업 | #7 링크드인. SNS로 보면 SNS·소통 | SNS·소통 |
 | 96 | 당근 | 쇼핑 | #10 중고 거래·온라인 서점 | 분류 안 됨 |
 
 ## 4. 쓰는 법

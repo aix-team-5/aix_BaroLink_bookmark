@@ -782,15 +782,16 @@ await (async () => {
     const cl = (title, url) => T.classify.classify({ title, url }, c);
     // 이슈 #7의 예시 (docs/category-definitions.md 7번)
     let r = cl("자료구조 강의 1강 - YouTube", "https://www.youtube.com/watch?v=a");
-    T.expect("분류표 단계: 영상, step site", r?.category === "영상" && r?.step === "site", r);
+    T.expect("분류표 단계: 동영상, step site", r?.category === "동영상" && r?.step === "site", r);
     T.expect("F05-02 근거(rule)가 있다", r?.rule != null && r?.rule !== "", r);
     T.expect("분류표 단계는 needsCheck가 아니다", !r?.needsCheck, r);
     r = cl("온라인 강의실", "https://lms.example.ac.kr/");
     T.expect("주소 끝 단계: 학교, step suffix", r?.category === "학교" && r?.step === "suffix", r);
     r = cl("2026 하반기 신입 채용", "https://careers.example.com/");
     T.expect("제목 키워드 단계: 취업, step keyword, needsCheck true", r?.category === "취업" && r?.step === "keyword" && r?.needsCheck === true, r);
-    r = cl("항공사 특가 경쟁 과열", "https://n.news.naver.com/a");
-    T.expect("분류하지 않는 사이트는 제목 키워드(특가)가 있어도 분류 안 됨", r?.category === null, r);
+    r = cl("공모전 특가 안내", "https://sites.google.com/view/example");
+    T.expect("분류하지 않는 사이트(noCategorySites)는 제목 키워드(특가)가 있어도 분류 안 됨", r?.category === null, r);
+    T.expect("뉴스 기사는 v3에서 뉴스·지식", cl("항공사 특가 경쟁 과열", "https://n.news.naver.com/a")?.category === "뉴스·지식", cl("항공사 특가 경쟁 과열", "https://n.news.naver.com/a"));
     r = cl("꼭 가야 할 인기 맛집", "https://example.com/");
     T.expect("F05-08 어느 단계에도 맞지 않으면 category null", r?.category === null, r);
     // 경계와 예외
@@ -992,7 +993,7 @@ await (async () => {
     T.expect("F05-09 10개라도 3개 이상 모인 카테고리가 없으면 pin", mp(build([2, 2, 2, 2, 2]))?.type === "pin", mp(build([2, 2, 2, 2, 2])));
     T.expect("10개이고 3개 모인 카테고리가 있으면 folders", mp(build([3], 7))?.type === "folders", mp(build([3], 7)));
     T.expect("빈 입력이면 pin", mp([])?.type === "pin", mp([]));
-    // 상한: 9개 카테고리 모두 충분히 모이게 해서 상한이 걸리게 한다
+    // 상한: 앞의 9개 카테고리를 모두 충분히 모이게 해서 상한이 걸리게 한다
     const cap = [[29, 3], [30, 4], [59, 4], [60, 5], [99, 5], [100, 6]];
     for (const [total, max] of cap) {
       const per = Math.floor(total / 9);
@@ -1018,6 +1019,7 @@ await (async () => {
   - 정리 대상 10~29개는 최대 3개, 30~59개는 4개, 60~99개는 5개, 100개 이상은 6개다. 많은 카테고리부터 고른다. (F05-05)
   - 3개 미만 카테고리는 폴더로 만들지 않는다. (F05-06) 개수가 같으면 `categories.json` 순서로 고른다. (F05-07)
   - 10개 미만이거나 3개 이상 모인 카테고리가 없으면 `type: "pin"`이다. `reason`은 10개 미만이면 `"tooFew"`, 3개 이상 모인 카테고리가 없으면 `"noGroup"`이다. (F05-09, N20 v17)
+  - 같은 경계를 `plan.test.mjs`가 자동으로도 확인한다(12/2).
   - 폴더 수가 상한보다 적어도 되는지("최대")는 명세에 없으므로, 만든 폴더 수는 기록만 한다.
 - 결과: 통과 / 실패 / 보류   확인자:   날짜:
 
@@ -1079,7 +1081,7 @@ await (async () => {
 - 파일·담당: plan.js · 팀원 C
 - 관련 요구사항: F09-03, F09-08, F09-09
 - 안전 등급: 읽기만
-- 사전 조건: 2장 실행. `sample-under10.html` 또는 `sample-20.html`을 가져온 프로필(폴더 계획이 pin인 세트). topSites 권한은 아직 [고정하기] 화면이 없으므로 이 항목에서 요청하지 않는다. `chrome.topSites`가 있으면(이미 허락했으면) 쓰고, 없으면 `[]`로 본다.
+- 사전 조건: 2장 실행. `sample-under10.html`을 가져온 프로필(폴더 계획이 pin인 세트). topSites 권한은 아직 [고정하기] 화면이 없으므로 이 항목에서 요청하지 않는다. `chrome.topSites`가 있으면(이미 허락했으면) 쓰고, 없으면 `[]`로 본다.
 - 붙여 넣을 코드:
   ```js
   // C-N21-실제
@@ -1314,11 +1316,11 @@ await (async () => {
     const c = await T.cats();
     const news = [T.fakeBm("n1", "자료구조 강의", "https://www.youtube.com/watch?v=a"), T.fakeBm("n2", "zz", "https://zz-unknown.example/"), T.fakeBm("n3", "물건", "https://www.coupang.com/vp/1")];
     // 현재 폴더: 크롬 폴더 노드처럼 { id, title }
-    const folders = [{ id: "f-video", title: "영상" }, { id: "f-dev", title: "개발" }];
+    const folders = [{ id: "f-video", title: "동영상" }, { id: "f-dev", title: "개발" }];
     const r = T.classify.suggestForNew(news, folders, c);
     const of = (id) => (r || []).find((x) => x.bookmarkId === id);
     T.expect("새 북마크마다 하나씩 [{ bookmarkId, folderId }]", Array.isArray(r) && r.length === 3, r);
-    T.expect("F10-04 분류된 카테고리(영상)와 이름이 같은 폴더를 추천", of("n1")?.folderId === "f-video", of("n1"));
+    T.expect("F10-04 분류된 카테고리(동영상)와 이름이 같은 폴더를 추천", of("n1")?.folderId === "f-video", of("n1"));
     T.expect("F10-07 분류되지 않았으면 folderId null(그대로 두기)", of("n2") && of("n2").folderId === null, of("n2"));
     T.expect("F10-07 그 카테고리(쇼핑)의 폴더가 없으면 null", of("n3") && of("n3").folderId === null, of("n3"));
     T.expect("새 폴더 제안은 하지 않는다(출력은 bookmarkId, folderId뿐)", (r || []).every((x) => T.same(Object.keys(x).sort(), ["bookmarkId", "folderId"])), r);
@@ -1521,12 +1523,12 @@ await (async () => {
     // N20 v17: reasons는 폴더마다 items와 같은 순서, rest는 개수
     const rs = (items) => items.map((b) => { const { category, ...r } = T.classify.classify(b, c); return { bookmarkId: b.id, ...r }; });
     const job = [kw, ...T.ofCat(c, 6, 2)];
-    const plan = { type: "folders", folders: [{ name: "영상", items: vid, reasons: rs(vid) }, { name: "취업", items: job, reasons: rs(job) }, { name: "개발", items: dev, reasons: rs(dev) }], rest: 5 };
+    const plan = { type: "folders", folders: [{ name: "동영상", items: vid, reasons: rs(vid) }, { name: "취업", items: job, reasons: rs(job) }, { name: "개발", items: dev, reasons: rs(dev) }], rest: 5 };
     const actions = { showResultNotice: (e) => console.log("actions.showResultNotice", e), openFolder: (id) => console.log("actions.openFolder", id), showContextMenu: (b) => console.log("actions.showContextMenu", b) };
     T.cards.showFirstCard(plan, actions);
     const card = document.querySelector("#organize-suggestion")?.textContent ?? "";
     T.expect("F06-01 #organize-suggestion에 첫 정리 카드", card.trim() !== "", card);
-    T.expect("F06-01 폴더 이름이 보인다", ["영상", "취업", "개발"].every((n) => card.includes(n)), card);
+    T.expect("F06-01 폴더 이름이 보인다", ["동영상", "취업", "개발"].every((n) => card.includes(n)), card);
     T.expect("F06-01 \"나머지 5개는 그대로\"", card.includes("나머지 5개는 그대로"), card);
     T.expect("F06-01 [정리하기]·[자세히 보기]·[나중에] 버튼", ["정리하기", "자세히 보기", "나중에"].every((n) => card.includes(n)), card);
     T.cards.showFirstCard(plan, actions);
@@ -1744,7 +1746,7 @@ await (async () => {
     const outside = new Set([...rootIds, ...tree.folders.filter((f) => rootIds.includes(f.parentId) && f.title === "가져온 북마크").map((f) => f.id)]);
     T.expect("제안의 북마크는 모두 폴더 밖 (사용자 폴더 안의 것 없음)", r.every((x) => x.items.every((b) => outside.has(b.parentId))), r.map((x) => x.items.map((b) => b.parentId)));
     const plan = T.plan.makePlan(T.plan.getTargets(tree, empty, {}, Date.now()), c);
-    T.expect("sample-100: 첫 정리 계획(makePlan)과 폴더·개수가 같다 (학교 12 · 영상 12 · 블로그·글 10 · 개발 10 · 온라인 강의 9)", plan.type === "folders" && T.same(pairs(r), pairs(plan.folders)), { 제안: pairs(r), 계획: pairs(plan.folders) });
+    T.expect("sample-100: 첫 정리 계획(makePlan)과 폴더·개수가 같다 (동영상 21 · 학교 12 · 개발 11 · 블로그·글 10 · 커뮤니티 8)", plan.type === "folders" && T.same(pairs(r), pairs(plan.folders)), { 제안: pairs(r), 계획: pairs(plan.folders) });
     T.expect("정리 대상 90개면 상한 5개를 넘지 않는다", r.length <= 5, r.length);
     const taken = new Set(tree.folders.filter((f) => f.rootType !== "managed").map((f) => f.title));
     T.expect("같은 이름의 폴더(관리자 폴더 제외)가 이미 있으면 제안하지 않는다", r.every((x) => !taken.has(x.name)), r.map((x) => x.name));
