@@ -21,7 +21,7 @@
 | 확인 필요 | 동영상 | `afreecatv.com` | 200 → https://www.sooplive.com/ · 다른 도메인 | 남김: SOOP의 옛 주소. 새 주소 sooplive.com을 동영상에 더함 |
 | 확인 필요 | 동영상 | `serieson.naver.com` | 200 → https://nid.naver.com/nidlogin.login · 다른 도메인 | 남김: 로그인 화면으로 이동. 로그인하면 서비스가 열린다 |
 | 확인 필요 | 동영상 | `spartacodingclub.kr` | 200 → https://spartaclub.kr/ · 다른 도메인 | 남김: 스파르타코딩클럽이 spartaclub.kr로 옮김. 새 주소를 동영상에 더함 |
-| 확인 필요 | 블로그·글 | `brunch.co.kr` | https://brunch.co.kr/ 연결 실패(Error) / https://www.brunch.co.kr/ 연결 실패(Error) / http://brunch.co.kr/ 연결 실패(Error) | 남김: 로그인 주소로 계속 넘겨 Node가 끊김. curl로 열림(카카오 브런치 운영 중) |
+| 확인 필요 | 블로그·글 | `brunch.co.kr` | https://brunch.co.kr/ 연결 실패(Error) · https://www.brunch.co.kr/ 연결 실패(Error) · http://brunch.co.kr/ 연결 실패(Error) | 남김: 로그인 주소로 계속 넘겨 Node가 끊김. curl로 열림(카카오 브런치 운영 중) |
 | 확인 필요 | 블로그·글 | `github.io` | 200 → https://pages.github.com/ · 다른 도메인 | 남김: 첫 화면만 서비스 소개로 이동. 실제 글·작업 공간은 하위 주소에 있다 |
 | 확인 필요 | 블로그·글 | `blogspot.com` | 200 → https://www.blogger.com/about/ · 다른 도메인 | 남김: 첫 화면만 서비스 소개로 이동. 실제 글·작업 공간은 하위 주소에 있다 |
 | 확인 필요 | 블로그·글 | `hashnode.dev` | 200 → https://hashnode.com/ · 다른 도메인 | 남김: 첫 화면만 서비스 소개로 이동. 실제 글·작업 공간은 하위 주소에 있다 |
@@ -39,15 +39,15 @@
 | 확인 필요 | 문서·협업 | `freepik.com` | 200 → https://www.magnific.com/ · 다른 도메인 | 남김: 같은 회사가 Magnific(by Freepik)으로 바꿈. magnific.com을 문서·협업에 더함 |
 | 확인 필요 | 개발 | `wandb.ai` | 200 → https://forge.coreweave.com/wandb · 다른 도메인 | 남김: 첫 화면만 CoreWeave 소개로 이동. 프로젝트 주소(wandb.ai/이름)는 그대로 |
 | 확인 필요 | 개발 | `console.anthropic.com` | 200 → https://platform.claude.com/ · 다른 도메인 | 남김: platform.claude.com으로 옮김. 새 주소를 개발에 더함 |
-| 확인 필요 | 취업 | `all-con.co.kr` | https://all-con.co.kr/ 연결 실패(UNABLE_TO_VERIFY_LEAF_SIGNATURE) / https://www.all-con.co.kr/ 연결 실패(UNABLE_TO_VERIFY_LEAF_SIGNATURE) / http://all-con.co.kr/ 연결 실패(UNABLE_TO_VERIFY_LEAF_SIGNATURE) | 남김: 인증서 문제로 Node가 접속 못 함. curl -k로 '올콘 공모전·대외활동'이 열림. 브라우저 확인 필요 |
+| 확인 필요 | 취업 | `all-con.co.kr` | https://all-con.co.kr/ 연결 실패(UNABLE_TO_VERIFY_LEAF_SIGNATURE) · https://www.all-con.co.kr/ 연결 실패(UNABLE_TO_VERIFY_LEAF_SIGNATURE) · http://all-con.co.kr/ 연결 실패(UNABLE_TO_VERIFY_LEAF_SIGNATURE) | 남김: 인증서 문제로 Node가 접속 못 함. curl -k로 '올콘 공모전·대외활동'이 열림. 브라우저 확인 필요 |
 | 확인 필요 | 취업 | `greenhouse.io` | 200 → https://www.greenhouse.com/ · 다른 도메인 | 남김: 첫 화면만 greenhouse.com으로 이동. 채용 공고는 job-boards.greenhouse.io |
 | 확인 필요 | 취업 | `exam.ybmnet.co.kr` | 200 → https://www.toeic.co.kr/ · 다른 도메인 | 남김: 같은 회사(YBM)의 toeic.co.kr로 이동. toeic.co.kr은 이미 취업 |
 | 확인 필요 | 취업 | `opic.or.kr` | 200 → https://www.opic.co.kr/ · 다른 도메인 | 남김: opic.co.kr로 옮김. 새 주소를 취업에 더함 |
-| 확인 필요 | 취업 | `ets.org` | https://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / https://www.ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / http://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) | 남김: 응답 헤더가 커서 Node가 못 읽음. curl로 200 |
+| 확인 필요 | 취업 | `ets.org` | https://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) · https://www.ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) · http://ets.org/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) | 남김: 응답 헤더가 커서 Node가 못 읽음. curl로 200 |
 | 확인 필요 | 쇼핑 | `brand.naver.com` | 200 → https://sell.smartstore.naver.com/ · 다른 도메인 | 남김: 첫 화면만 판매자 센터로 이동. 브랜드스토어는 brand.naver.com/이름 |
 | 확인 필요 | AI 도구 | `chat.openai.com` | 200 → https://chatgpt.com/ · 다른 도메인 | 남김: chatgpt.com의 옛 주소. chatgpt.com은 이미 AI 도구 |
 | 확인 필요 | AI 도구 | `sora.com` | 403 → https://sora.chatgpt.com/ · 다른 도메인 | 남김: sora.chatgpt.com으로 이동(chatgpt.com 하위라 AI 도구). 403은 봇 차단 |
-| 확인 필요 | AI 도구 | `gemini.google.com` | https://gemini.google.com/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) / https://www.gemini.google.com/ 연결 실패(ENOTFOUND) / http://gemini.google.com/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) | 남김: 응답 헤더가 커서 Node가 못 읽음. curl로 200 (Google Gemini) |
+| 확인 필요 | AI 도구 | `gemini.google.com` | https://gemini.google.com/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) · https://www.gemini.google.com/ 연결 실패(ENOTFOUND) · http://gemini.google.com/ 연결 실패(UND_ERR_HEADERS_OVERFLOW) | 남김: 응답 헤더가 커서 Node가 못 읽음. curl로 200 (Google Gemini) |
 | 확인 필요 | AI 도구 | `notebooklm.google.com` | 200 → https://notebook.google.com/ · 다른 도메인 | 남김: notebook.google.com(Gemini Notebook)으로 옮김. 새 주소를 AI 도구에 더함(없으면 google.com의 검색·포털이 됨) |
 | 확인 필요 | AI 도구 | `copilot.microsoft.com` | 200 → https://copilot.com/ · 다른 도메인 | 남김: copilot.com으로 옮김. 새 주소를 AI 도구에 더함 |
 | 확인 필요 | AI 도구 | `lilys.ai` | 200 → https://readray.ai/ko/ · 다른 도메인 | 남김: 릴리스AI가 Readray로 이름을 바꿈(readray.ai). 새 주소를 AI 도구에 더함 |
@@ -69,7 +69,7 @@
 | 확인 필요 | 생활 | `tickets.interpark.com` | 200 → https://nol.yanolja.com/ticket · 다른 도메인 | 남김: NOL 티켓(nol.yanolja.com/ticket)으로 이동. 옛 북마크용. 새 주소는 경로라 여행이 된다 (알려진 한계) |
 | 확인 필요 | 생활 | `kma.go.kr` | 200 → https://www.weather.go.kr/w/index.do · 다른 도메인 | 남김: 기상청 날씨누리(weather.go.kr)로 이동. 새 주소를 생활에 더함 |
 | 확인 필요 | 취미·여가 | `kakaopage.com` | 200 → https://page.kakao.com/ · 다른 도메인 | 남김: page.kakao.com으로 이동. page.kakao.com은 이미 취미·여가 |
-| 확인 필요 | 취미·여가 | `battle.net` | https://battle.net/ 연결 실패(Error) / https://www.battle.net/ 연결 실패(Error) / http://battle.net/ 연결 실패(Error) | 남김: shop.battle.net으로 여러 번 넘겨 Node가 끊김. curl로 열림(블리자드 배틀넷) |
+| 확인 필요 | 취미·여가 | `battle.net` | https://battle.net/ 연결 실패(Error) · https://www.battle.net/ 연결 실패(Error) · http://battle.net/ 연결 실패(Error) | 남김: shop.battle.net으로 여러 번 넘겨 Node가 끊김. curl로 열림(블리자드 배틀넷) |
 | 확인 필요 | 취미·여가 | `fow.kr` | 200 → https://www.fow.lol/ · 다른 도메인 | 남김: fow.lol로 옮김. 새 주소를 취미·여가에 더함 |
 | 확인 필요 | 취미·여가 | `plaync.com` | 200 → https://www.nc.com/ · 다른 도메인 | 남김: 같은 회사의 nc.com으로 이동. nc.com을 취미·여가에 더함 |
 | 확인 필요 | 취미·여가 | `ncsoft.com` | 200 → https://www.nc.com/ · 다른 도메인 | 남김: nc.com으로 이동. nc.com을 취미·여가에 더함 |

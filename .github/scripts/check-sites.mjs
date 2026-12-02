@@ -115,24 +115,22 @@ async function checkHost(host) {
   const dns = await resolveDns(host);
   if (!dns.ok) return { result: dns.notFound ? GONE : CHECK, detail: dns.detail };
 
-  // ② 접속. https://호스트/ → https://www.호스트/ → http://호스트/ 순서. 응답이 오면 그 응답으로 판정하고,
-  // 없음(404·410)이나 5xx, 연결 실패면 다음 주소를 시도해 본다
+  // ② 접속. https://호스트/ → https://www.호스트/ → http://호스트/ 순서. 정상·401/403/405/429 응답이 오면 그 응답으로 판정하고,
+  // 없음(404·410)이나 5xx, 연결 실패면 다음 주소를 시도해 본다. 시도한 결과는 모두 모아 detail에 적는다
   const tried = [];
-  let fallback = null;
+  let allGone = true;
   const path = SAMPLE_PATHS[host] ?? "/";
   for (const url of [`https://${host}${path}`, `https://www.${host}${path}`, `http://${host}${path}`]) {
     const r = await get(url);
     if (r.error) {
       tried.push(`${url} ${r.error}`);
+      allGone = false;
       continue;
     }
     const where = `${r.status} → ${shortUrl(r.finalUrl)}`;
-    if (r.status === 404 || r.status === 410) {
-      fallback ??= { result: GONE, detail: where };
-      continue;
-    }
-    if (r.status >= 500) {
-      fallback = fallback?.result === GONE ? fallback : { result: CHECK, detail: where };
+    if (r.status === 404 || r.status === 410 || r.status >= 500) {
+      tried.push(r.finalUrl === url ? `${url} ${r.status}` : `${url} ${where}`);
+      if (r.status >= 500) allGone = false;
       continue;
     }
     const finalHost = new URL(r.finalUrl).hostname;
@@ -147,9 +145,9 @@ async function checkHost(host) {
     if (!sameSite(finalHost, host)) return { result: CHECK, detail: `${where} · 다른 도메인` };
     return { result: EXISTS, detail: where };
   }
-  // 5xx·연결 실패는 확인 필요. 모든 주소가 404·410이었을 때만 없음
-  if (fallback) return fallback;
-  return { result: CHECK, detail: tried.join(" / ") };
+  // 세 주소가 "모두" 404·410이었을 때만 없음. 5xx·연결 실패·시간 초과가 하나라도 섞이면 확인 필요
+  // (앞 주소의 404만 보고 없음으로 정하면, 뒤 주소가 일시적으로 실패한 살아 있는 사이트를 빼게 된다)
+  return { result: allGone ? GONE : CHECK, detail: tried.join(" · ") };
 }
 
 // 동시에 CONCURRENCY개씩 돌린다
