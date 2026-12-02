@@ -63,7 +63,7 @@ v3 전(카테고리 9개)에는 적용률 89%, 정확도 100%, 전체 일치 99%
 | 98 | 2026-2학기 수강신청 안내 | `https://sugang.example.com/notice` | 북마크바 | O | 최근 | 학교 | 학교 (③ 키워드: 수강신청) |  | 학교 외부 주소. 제목 키워드로만 잡힘 |
 | 15 | TVING | `https://www.tving.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: tving.com) |  |  |
 | 26 | SOOP | `https://www.sooplive.co.kr/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: sooplive.co.kr) |  |  |
-| 33 | 네이버 TV | `https://tv.naver.com/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: tv.naver.com) |  |  |
+| 33 | 웨이브 | `https://www.wavve.com/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: wavve.com) |  |  |
 | 52 | 쿠팡플레이 | `https://www.coupangplay.com/` | 북마크바 | O | 오래됨 | 동영상 | 동영상 (① 분류표: coupangplay.com) |  | 쿠팡(쇼핑)과 다른 주소 |
 | 54 | 치지직 | `https://chzzk.naver.com/` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: chzzk.naver.com) |  |  |
 | 77 | 공부할 때 듣는 음악 - YouTube | `https://youtu.be/Xy9Zq8Wv7Ut` | 북마크바 | O | 최근 | 동영상 | 동영상 (① 분류표: youtu.be) |  | 짧은 주소 |
